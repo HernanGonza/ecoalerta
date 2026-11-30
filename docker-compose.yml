@@ -12,6 +12,11 @@ services:
       PORT: 3000
       TRUST_PROXY: "1"
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+      # Ingreso desde ECOportal (src/routes/portal.js). Sin PORTAL_URL queda apagado.
+      PORTAL_URL: ${PORTAL_URL:-}
+      SSO_ISSUER: ${SSO_ISSUER:-}
+      SSO_JWKS_URL: ${SSO_JWKS_URL:-}
+      SSO_AUDIENCE: ${SSO_AUDIENCE:-alertatemprana}
       DATABASE_URL: ${DATABASE_URL:?falta DATABASE_URL en .env (Supabase de ecodatos)}
       # El Postgres de ecodatos no tiene TLS habilitado — ver store.js.
       DATABASE_SSL: ${DATABASE_SSL:-false}

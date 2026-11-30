@@ -241,3 +241,4 @@ router.post('/auth/recuperacion', noCache, recoveryLimiter, express.json({ limit
 });
 
 module.exports = router;
+module.exports.setCookieSesion = setCookieSesion;
