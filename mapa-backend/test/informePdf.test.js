@@ -112,3 +112,24 @@ test("el .docx y el .rtf llevan la marca de agua en el encabezado", async () => 
   const rtf = (await generarInformeRtf(informeV2())).toString("ascii");
   assert.match(rtf, /\\header[\s\S]*gtextUNICODE[\s\S]*ALERTA TEMPRANA/);
 });
+
+// --- plantilla C (3° informe lunes a sábado / 2° del domingo): el día 1 suma las nocturnas a mínimas y máximas ---
+const informeC = () => ({
+  version: 2, boton: "ls3", plantilla: "C", fecha: "2026-10-19", emision: "00:00", vigencia: { hasta: "12:00", fecha: "2026-10-20" },
+  dias: [diaV2("2026-10-20", ["tmin", "tmax", "tnoct"], true), diaV2("2026-10-21", ["tmin", "tmax"], true), diaV2("2026-10-22", ["tmin", "tmax"], true)],
+});
+
+test("el 3° informe lleva mínima, máxima y nocturna el primer día: sale en PDF, .docx y .rtf", async () => {
+  const JSZip = require("jszip");
+  const { generarInformeDocx } = require("../src/lib/informePronosticoDocx");
+  const { generarInformeRtf } = require("../src/lib/informePronosticoRtf");
+  assert.equal(errorDeInforme(informeC()), null);
+  const pdf = await generarInformePdf(informeC(), { claveDuenio: "clave-de-prueba" });
+  assert.equal(pdf.subarray(0, 5).toString("latin1"), "%PDF-");
+  const xml = await (await JSZip.loadAsync(await generarInformeDocx(informeC()))).file("word/document.xml").async("string");
+  for (const r of ["TEMPERATURAS MÍNIMAS", "TEMPERATURAS MÁXIMAS", "TEMPERATURAS NOCTURNAS", "TEMP. NOCTURNA"]) assert.match(xml, new RegExp(r), r);
+  assert.equal((xml.match(/TEMPERATURAS NOCTURNAS/g) || []).length, 1, "sólo el día 1");
+  const rtf = (await generarInformeRtf(informeC())).toString("ascii");
+  assert.match(rtf, /TEMPERATURAS NOCTURNAS/);
+  assert.equal((rtf.match(/TEMPERATURAS NOCTURNAS/g) || []).length, 1);
+});

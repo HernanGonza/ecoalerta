@@ -4,7 +4,8 @@
  *
  *   A  · 1° informe lunes a sábado (12 h, vigencia hasta las 18 h): día 1 = lo que resta del día → máximas y nocturnas, sin presión.
  *   B  · 2° informe lunes a sábado (18 h, hasta las 23:59) = 1° del domingo: día 1 = sólo nocturnas.
- *   C  · 3° informe lunes a sábado (00 h, hasta las 12 h) = 2° del domingo: tres días completos, mínimas y máximas.
+ *   C  · 3° informe lunes a sábado (00 h, hasta las 12 h) = 2° del domingo: tres días completos, mínimas y máximas; el día 1 suma también
+ *        las nocturnas (la temperatura de esa noche, como en el 1° y 2° informe).
  *
  * El borrador es autodescriptivo (cada día lleva sus `temps` y si lleva `presion`), así el PDF y las validaciones no necesitan
  * conocer las plantillas. La fecha del borrador (`fecha`) es el «día de trabajo»: el del 3° informe sale a las 00 h del día
@@ -22,14 +23,14 @@ const MIN_MAX = { temps: ["tmin", "tmax"], presion: true };
 export const PLANTILLAS = {
   A: { vigenciaHasta: "18:00", sigueDia: false, dias: [{ temps: ["tmax", "tnoct"], presion: false, hoy: true }, MIN_MAX, MIN_MAX] },
   B: { vigenciaHasta: "23:59", sigueDia: false, dias: [{ temps: ["tnoct"], presion: true }, MIN_MAX, MIN_MAX] },
-  C: { vigenciaHasta: "12:00", sigueDia: true, dias: [MIN_MAX, MIN_MAX, MIN_MAX] },
+  C: { vigenciaHasta: "12:00", sigueDia: true, dias: [{ temps: ["tmin", "tmax", "tnoct"], presion: true }, MIN_MAX, MIN_MAX] },
 };
 export const BOTONES = [
   { id: "ls1", grupo: "Lunes a sábado", nombre: "1° informe", salida: "12:00", plantilla: "A", domingo: false, resumen: "Sale a las 12 h · vigencia hasta las 18 h · hoy: máximas y nocturnas" },
   { id: "ls2", grupo: "Lunes a sábado", nombre: "2° informe", salida: "18:00", plantilla: "B", domingo: false, resumen: "Sale a las 18 h · vigencia hasta las 23:59 · hoy: sólo nocturnas" },
-  { id: "ls3", grupo: "Lunes a sábado", nombre: "3° informe", salida: "00:00", plantilla: "C", domingo: false, resumen: "Sale a las 00 h · vigencia hasta las 12 h · 3 días de mínimas y máximas" },
+  { id: "ls3", grupo: "Lunes a sábado", nombre: "3° informe", salida: "00:00", plantilla: "C", domingo: false, resumen: "Sale a las 00 h · vigencia hasta las 12 h · 3 días de mínimas y máximas (hoy, además, nocturnas)" },
   { id: "do1", grupo: "Domingo", nombre: "1° informe", salida: "18:00", plantilla: "B", domingo: true, resumen: "Sale a las 18 h · vigencia hasta las 23:59 · hoy: sólo nocturnas" },
-  { id: "do2", grupo: "Domingo", nombre: "2° informe", salida: "00:00", plantilla: "C", domingo: true, resumen: "Sale a las 00 h (ya lunes) · vigencia hasta las 12 h · 3 días de mínimas y máximas" },
+  { id: "do2", grupo: "Domingo", nombre: "2° informe", salida: "00:00", plantilla: "C", domingo: true, resumen: "Sale a las 00 h (ya lunes) · vigencia hasta las 12 h · 3 días de mínimas y máximas (hoy, además, nocturnas)" },
 ];
 export const botonDe = (id) => BOTONES.find((x) => x.id === id);
 export const nombreDeBoton = (id) => { const x = botonDe(id); return x ? `${x.nombre} · ${x.grupo.toLowerCase()}` : "Informe"; };

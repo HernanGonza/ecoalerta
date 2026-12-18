@@ -42,3 +42,16 @@ test("sale como .docx válido y como .rtf, con las tablas de localidades de cada
 test("sólo con el formato nuevo", async () => {
   await assert.rejects(generarInformeViejoDocx({ fecha: "2026-09-16" }), (e) => e.status === 400);
 });
+
+test("el 3° informe en formato viejo muestra MIN – NOCT – MAX el primer día, también en las tablas de localidades", async () => {
+  const c = { ...informe(), boton: "ls3", plantilla: "C", emision: "00:00", vigencia: { hasta: "12:00", fecha: "2026-09-17" },
+    dias: [dia("2026-09-17", ["tmin", "tmax", "tnoct"]), dia("2026-09-18", ["tmin", "tmax"]), dia("2026-09-19", ["tmin", "tmax"])] };
+  const t = textos(await bloques(c));
+  assert.ok(t.some((x) => /^MIN – NOCT – MAX\s+11°C\s+11°C\s+25°C/.test(x)), "línea de la zona con las tres");
+  assert.ok(t.includes("DATOS: MADRUGADA-MAÑANA JUEVES 17 DE SEPTIEMBRE DE 2026 "));
+  const xml = await (await JSZip.loadAsync(await generarInformeViejoDocx(c))).file("word/document.xml").async("string");
+  assert.match(xml, /NOCT/);
+  const rtf = (await generarInformeViejoRtf(c)).toString("ascii");
+  assert.match(rtf, /NOCT/);
+  assert.equal(rtf.split("{").length, rtf.split("}").length);
+});

@@ -120,7 +120,7 @@ function PasoCiudades({ b, i, set }) {
   const hayDatos = !est.cargando && !est.error;
   const distintas = hayDatos ? d.ciudades.filter((c) => (String(c.alerta || "").trim() || "s/a") !== sugerida(c.ciudad)) : [];
   return <>
-    <p className="paso__ayuda">Las 13 ciudades de {fechaDia(d.fecha)}: {d.temps.map((t) => ROTULO_TEMP[t].toLowerCase()).join(" y ")}, estado del tiempo y alerta. En la alerta, «s/a» es sin alerta.</p>
+    <p className="paso__ayuda">Las 13 ciudades de {fechaDia(d.fecha)}: {d.temps.map((t) => ROTULO_TEMP[t].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " y $1")}, estado del tiempo y alerta. En la alerta, «s/a» es sin alerta.</p>
     <div className="alertas-dia">
       {est.error ? <small role="alert">No se pudieron leer las alertas ({est.error}): elegí la alerta de cada ciudad a mano.</small>
         : est.cargando ? <small>Buscando las alertas de esa fecha…</small>
