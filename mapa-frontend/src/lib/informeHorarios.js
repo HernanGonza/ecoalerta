@@ -27,10 +27,10 @@ export function ahoraART(fecha = new Date()) {
 /** ¿Se puede armar este informe ahora? `{ abierto, texto }`: `texto` dice cuándo se habilita. Un botón desconocido no se bloquea. */
 export function disponibilidad(botonId, fecha = new Date()) {
   const h = HORARIOS[botonId];
-  if (!h) return { abierto: true, texto: "" };
+  if (!h) return { abierto: true, texto: "", badge: "" };
   const { dia, min } = ahoraART(fecha), desde = minutos(h.desde), hasta = minutos(h.hasta);
   const abierto = hasta > desde
     ? h.dias.includes(dia) && min >= desde && min < hasta
     : (h.dias.includes(dia) && min >= desde) || (h.dias.includes((dia + 6) % 7) && min < hasta); // pasa la medianoche: la madrugada cuenta con el día que abrió
-  return { abierto, texto: `Se habilita ${h.texto}` };
+  return { abierto, texto: `Se habilita ${h.texto}`, badge: `Desde las ${h.desde.replace(/^0/, "")}` };
 }

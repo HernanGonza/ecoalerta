@@ -286,4 +286,5 @@
 /* Informe fuera de su horario: se ve apagado y dice cuándo se habilita. */
 .pron-elegir__boton:disabled { opacity: 0.55; cursor: not-allowed; background: var(--surface-2); border-color: var(--border); }
 .pron-elegir__boton:disabled:hover { border-color: var(--border); }
-.pron-elegir__boton small { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+.pron-badge { margin-left: 10px; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-style: normal; font-weight: 700; vertical-align: middle; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-muted); }
+.pron-badge--abierto { background: var(--verde-600); border-color: var(--verde-600); color: #fff; }

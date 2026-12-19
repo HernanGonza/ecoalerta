@@ -45,3 +45,10 @@ test("usa la hora de Argentina aunque la computadora esté en otra zona", () => 
   assert.equal(disponibilidad("ls2", new Date("2026-12-16T17:59:00Z")).abierto, false);
   assert.match(disponibilidad("ls1", art("2026-12-16", "05:00")).texto, /de 8:00 a 13:00/);
 });
+
+test("cada informe con horario trae el badge con la hora en que se habilita; los de domingo no", () => {
+  assert.equal(disponibilidad("ls1").badge, "Desde las 8:00");
+  assert.equal(disponibilidad("ls2").badge, "Desde las 15:00");
+  assert.equal(disponibilidad("ls3").badge, "Desde las 21:00");
+  assert.equal(disponibilidad("do1").badge, "");
+});

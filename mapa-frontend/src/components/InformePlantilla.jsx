@@ -29,7 +29,7 @@ function Elegir({ alElegir }) {
     {grupos.map((g) => <section key={g} className="pron-elegir" aria-label={g}>
       <h3>{g}</h3>
       {BOTONES.filter((x) => x.grupo === g).map((x) => { const d = disponibilidad(x.id); return <button key={x.id} type="button" className="pron-elegir__boton" disabled={!d.abierto} title={d.abierto ? undefined : d.texto} onClick={() => alElegir(x.id)}>
-        <strong>{x.nombre}</strong><span>{x.resumen}</span>{!d.abierto && <small role="status">{d.texto}</small>}
+        <strong>{x.nombre}{d.badge && <em className={`pron-badge${d.abierto ? " pron-badge--abierto" : ""}`}>{d.badge}</em>}</strong><span>{x.resumen}</span>
       </button>; })}
     </section>)}
   </>;
