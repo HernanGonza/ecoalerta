@@ -5,6 +5,7 @@ import CampoFecha from "./CampoFecha";
 import { Etiqueta, Linea, Texto, Condicion } from "./InformePronostico";
 import * as api from "../api";
 import { confirmar } from "../lib/ui";
+import { disponibilidad } from "../lib/informeHorarios";
 import { borradorNuevo, BOTONES, ZONAS_ORDEN, ROTULO_TEMP, CORTO_TEMP, botonDe, nombreDeBoton, fechaDia, fechaCorta, nombreDia, problemasV2, textoRango, diaSemana } from "../lib/informePlantillas";
 import "../pages/ensamble.css"; // el cajón lateral (.ens-cajon) y los pasos son los mismos del resto de los informes
 
@@ -20,13 +21,16 @@ const Rango = ({ texto, r, base, set, unidad, hasta = true }) => <div className=
 
 function Elegir({ alElegir }) {
   const grupos = [...new Set(BOTONES.map((x) => x.grupo))];
+  // Cada informe se habilita a su hora (hora de Argentina): se vuelve a mirar cada 30 s para que se active solo, sin recargar.
+  const [, setTic] = useState(0);
+  useEffect(() => { const t = setInterval(() => setTic((n) => n + 1), 30000); return () => clearInterval(t); }, []);
   return <>
-    <p className="paso__ayuda">Elegí el informe que vas a armar. Cada uno tiene su vigencia y sus datos; el sistema te pide sólo lo que corresponde.</p>
+    <p className="paso__ayuda">Elegí el informe que vas a armar. Cada uno tiene su vigencia y sus datos; el sistema te pide sólo lo que corresponde. Cada informe se habilita a su hora.</p>
     {grupos.map((g) => <section key={g} className="pron-elegir" aria-label={g}>
       <h3>{g}</h3>
-      {BOTONES.filter((x) => x.grupo === g).map((x) => <button key={x.id} type="button" className="pron-elegir__boton" onClick={() => alElegir(x.id)}>
-        <strong>{x.nombre}</strong><span>{x.resumen}</span>
-      </button>)}
+      {BOTONES.filter((x) => x.grupo === g).map((x) => { const d = disponibilidad(x.id); return <button key={x.id} type="button" className="pron-elegir__boton" disabled={!d.abierto} title={d.abierto ? undefined : d.texto} onClick={() => alElegir(x.id)}>
+        <strong>{x.nombre}</strong><span>{x.resumen}</span>{!d.abierto && <small role="status">{d.texto}</small>}
+      </button>; })}
     </section>)}
   </>;
 }

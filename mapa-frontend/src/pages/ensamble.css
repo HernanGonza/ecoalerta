@@ -282,3 +282,8 @@
 
 /* Temperaturas del informe con plantilla (mínima, máxima y nocturna): una al lado de la otra, sean 2 (desde/hasta) o 3. */
 .ens-cajon .ens-par.pron-temps { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+
+/* Informe fuera de su horario: se ve apagado y dice cuándo se habilita. */
+.pron-elegir__boton:disabled { opacity: 0.55; cursor: not-allowed; background: var(--surface-2); border-color: var(--border); }
+.pron-elegir__boton:disabled:hover { border-color: var(--border); }
+.pron-elegir__boton small { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
