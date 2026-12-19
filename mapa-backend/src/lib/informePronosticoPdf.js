@@ -3,7 +3,7 @@ const path = require("path");
 const crypto = require("crypto");
 const PDFDocument = require("pdfkit");
 const { partesCondicion, CATALOGO } = require("./condiciones");
-const { fijoDeZona, masGrave, condicionDeZona, resultadoDeCiudades } = require("./informeResumen");
+const { fijoDeZona, masGrave, condicionDeZona, resultadoDeCiudades, textoVigencia } = require("./informeResumen");
 const { DIR_ICONOS } = require("./iconResolver");
 const { faseDelDia } = require("./luna");
 
@@ -56,6 +56,7 @@ const TEMPS_V2 = ["tmax", "tmin", "tnoct"];
 function errorDeInformeV2(b) {
   if (!RE_FECHA.test(String(b.fecha || ""))) return "Falta la fecha del informe.";
   if (!b.vigencia || !/^\d{2}:\d{2}$/.test(String(b.vigencia.hasta || "")) || !RE_FECHA.test(String(b.vigencia.fecha || ""))) return "Falta la vigencia del informe.";
+  if (b.vigencia.texto !== undefined && (typeof b.vigencia.texto !== "string" || !b.vigencia.texto.trim() || b.vigencia.texto.length > 200)) return "El texto de la vigencia está vacío o es demasiado largo.";
   if (!Array.isArray(b.dias) || b.dias.length !== 3) return "El informe tiene que tener tres días.";
   for (const d of b.dias) {
     if (!d || !RE_FECHA.test(String(d.fecha || ""))) return "Falta la fecha de un día.";
@@ -223,7 +224,7 @@ async function generarInformePdf(b, { claveDuenio = process.env.PDF_OWNER_PASSWO
   doc.font("Oak-Bold").fontSize(8.5).fillColor(VERDE_OSCURO).text(DIRECCION, centro.x, M + 33, centro);
   doc.font("Oak").fontSize(7.5).fillColor(GRIS).text(SUBSECRETARIA, centro.x, M + 44, centro);
   doc.text(MINISTERIO, centro.x, M + 54, centro);
-  if (v2) doc.font("Oak-Bold").fontSize(10).fillColor(ROJO).text(`VIGENCIA: hasta las ${b.vigencia.hasta === "23:59" ? "23:59" : `${b.vigencia.hasta.slice(0, 2)} horas`} del ${fechaCorta(b.vigencia.fecha)}`, centro.x, M + 69, centro);
+  if (v2) doc.font("Oak-Bold").fontSize(10).fillColor(ROJO).text(`VIGENCIA: ${textoVigencia(b)}`, centro.x, M + 69, centro);
   else doc.font("Oak").fontSize(9).fillColor(GRIS).text(`Datos: ${cap(fechaLarga(b.fecha))}${b.emision ? ` · emisión ${b.emision} h` : ""}`, centro.x, M + 70, centro);
   doc.moveTo(M, M + 86).lineTo(M + ANCHO, M + 86).lineWidth(1.5).strokeColor(VERDE).stroke();
   doc.y = M + 98;

@@ -6,7 +6,7 @@ import { Etiqueta, Linea, Texto, Condicion } from "./InformePronostico";
 import * as api from "../api";
 import { confirmar } from "../lib/ui";
 import { disponibilidad } from "../lib/informeHorarios";
-import { borradorNuevo, BOTONES, ZONAS_ORDEN, ROTULO_TEMP, CORTO_TEMP, botonDe, nombreDeBoton, fechaDia, fechaCorta, nombreDia, problemasV2, textoRango, diaSemana } from "../lib/informePlantillas";
+import { borradorNuevo, BOTONES, ZONAS_ORDEN, ROTULO_TEMP, CORTO_TEMP, botonDe, nombreDeBoton, fechaDia, fechaCorta, nombreDia, problemasV2, textoRango, diaSemana, textoVigencia } from "../lib/informePlantillas";
 import "../pages/ensamble.css"; // el cajón lateral (.ens-cajon) y los pasos son los mismos del resto de los informes
 
 /**
@@ -38,12 +38,13 @@ function Elegir({ alElegir }) {
 function PasoDatos({ b, set }) {
   const x = botonDe(b.boton), dom = diaSemana(b.fecha) === 0, mal = x.domingo ? !dom : dom;
   return <>
-    <p className="paso__ayuda">Estás armando el <strong>{nombreDeBoton(b.boton)}</strong>. Los tres días y la vigencia se calculan solos a partir del día de trabajo.</p>
+    <p className="paso__ayuda">Estás armando el <strong>{nombreDeBoton(b.boton)}</strong>. Los tres días se calculan solos a partir del día de trabajo; la vigencia la escribís vos.</p>
     <CampoFecha label="Día de trabajo" value={b.fecha} onChange={(v) => v && set("fecha", v)} />
     {mal && <p className="paso-aviso" role="alert">{x.domingo ? `Este es un informe de domingo y el día elegido es ${nombreDia(b.fecha).toLowerCase()}.` : "Este es un informe de lunes a sábado y el día elegido es domingo."} Cambiá el día o elegí otro informe.</p>}
+    <Linea texto="Vigencia (sale en el encabezado como «VIGENCIA: …»)" valor={textoVigencia(b)} alCambiar={(v) => set("vigencia.texto", v)} placeholder="hasta las 12 horas del 20/12/2026" maxLength={200} />
+    <p className="paso-nota">Viene sugerida según el informe; cambiala si corresponde. Lo que escribas es lo que sale en el PDF y en los Word.</p>
     <ul className="paso-lista">
       <li>Sale a las <strong>{b.emision} h</strong></li>
-      <li>Vigencia: hasta las <strong>{b.vigencia.hasta === "23:59" ? "23:59" : `${b.vigencia.hasta.slice(0, 2)} horas`}</strong> del <strong>{fechaCorta(b.vigencia.fecha)}</strong></li>
       <li>Días del pronóstico: <strong>{b.dias.map((d) => fechaDia(d.fecha)).join(" · ")}</strong></li>
     </ul>
     {b.plantilla === "C" && <p className="paso-nota">Este informe sale a las 00 h: el día de trabajo es el día en que se arma, y su primer día de pronóstico es el siguiente.</p>}
@@ -230,7 +231,7 @@ function PasoRevision({ b, problemas, esNuevo, alGuardar, guardando }) {
       : <p className="paso-aviso ens-ok" role="status">Informe completo.</p>}
     <div className="ens-hoja" aria-label="Resumen del informe">
       <h3>PREVISIÓN DEL TIEMPO PARA LA PROVINCIA DE MISIONES</h3>
-      <p><strong>VIGENCIA: hasta las {b.vigencia.hasta} del {fechaCorta(b.vigencia.fecha)}</strong> · {nombreDeBoton(b.boton)}</p>
+      <p><strong>VIGENCIA: {textoVigencia(b)}</strong> · {nombreDeBoton(b.boton)}</p>
       {b.dias.map((d) => <table key={d.fecha}><caption>{fechaDia(d.fecha)}</caption><thead><tr><th>ZONA</th>{d.temps.map((t) => <th key={t}>{ROTULO_TEMP[t].replace("Temperaturas ", "").toUpperCase()}</th>)}</tr></thead><tbody>
         {ZONAS_ORDEN.map((z) => <tr key={z}><th>{z.toUpperCase()}</th>{d.temps.map((t) => <td key={t}>{textoRango(d.zonas[z][t]) || "—"}</td>)}</tr>)}
       </tbody></table>)}

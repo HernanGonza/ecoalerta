@@ -115,7 +115,7 @@ test("el .docx y el .rtf llevan la marca de agua en el encabezado", async () => 
 
 // --- plantilla C (3° informe lunes a sábado / 2° del domingo): el día 1 suma las nocturnas a mínimas y máximas ---
 const informeC = () => ({
-  version: 2, boton: "ls3", plantilla: "C", fecha: "2026-10-19", emision: "00:00", vigencia: { hasta: "12:00", fecha: "2026-10-20" },
+  version: 2, boton: "ls3", plantilla: "C", fecha: "2026-10-19", emision: "00:00", vigencia: { hasta: "24:00", fecha: "2026-10-20" },
   dias: [diaV2("2026-10-20", ["tmin", "tmax", "tnoct"], true), diaV2("2026-10-21", ["tmin", "tmax"], true), diaV2("2026-10-22", ["tmin", "tmax"], true)],
 });
 
@@ -129,7 +129,23 @@ test("el 3° informe lleva mínima, máxima y nocturna el primer día: sale en P
   const xml = await (await JSZip.loadAsync(await generarInformeDocx(informeC()))).file("word/document.xml").async("string");
   for (const r of ["TEMPERATURAS MÍNIMAS", "TEMPERATURAS MÁXIMAS", "TEMPERATURAS NOCTURNAS", "TEMP. NOCTURNA"]) assert.match(xml, new RegExp(r), r);
   assert.equal((xml.match(/TEMPERATURAS NOCTURNAS/g) || []).length, 1, "sólo el día 1");
+  assert.match(xml, /VIGENCIA: hasta las 24 horas del 20\/10\/2026/, "el 3° informe cubre todo el día");
   const rtf = (await generarInformeRtf(informeC())).toString("ascii");
   assert.match(rtf, /TEMPERATURAS NOCTURNAS/);
   assert.equal((rtf.match(/TEMPERATURAS NOCTURNAS/g) || []).length, 1);
+});
+
+test("la vigencia se puede escribir a mano: sale tal cual en PDF, .docx y .rtf; sin texto, la sugerida de siempre", async () => {
+  const JSZip = require("jszip");
+  const { generarInformeDocx } = require("../src/lib/informePronosticoDocx");
+  const { generarInformeRtf } = require("../src/lib/informePronosticoRtf");
+  const docx = async (b) => (await (await JSZip.loadAsync(await generarInformeDocx(b))).file("word/document.xml").async("string"));
+  assert.match(await docx(informeV2()), /VIGENCIA: hasta las 18 horas del 19\/10\/2026/);
+  const manual = informeV2(); manual.vigencia.texto = "hasta las 24 horas del 20/10/2026";
+  assert.equal(errorDeInforme(manual), null);
+  assert.match(await docx(manual), /VIGENCIA: hasta las 24 horas del 20\/10\/2026/);
+  assert.match((await generarInformeRtf(manual)).toString("ascii"), /VIGENCIA: hasta las 24 horas del 20\/10\/2026/);
+  assert.equal((await generarInformePdf(manual, { claveDuenio: "x" })).subarray(0, 5).toString("latin1"), "%PDF-");
+  const vacio = informeV2(); vacio.vigencia.texto = "  ";
+  assert.match(errorDeInforme(vacio), /vigencia/i);
 });

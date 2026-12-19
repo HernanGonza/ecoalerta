@@ -25,4 +25,15 @@ function resultadoDeCiudades(d, t) {
   return v.length ? { desde: String(Math.min(...v)), hasta: String(Math.max(...v)) } : null;
 }
 
-module.exports = { ZONA_DE_CIUDAD, fijoDeZona, masGrave, condicionDeZona, resultadoDeCiudades };
+/**
+ * Lo que va después de «VIGENCIA: » en el encabezado: el texto que se escribió a mano (`vigencia.texto`) o, si no hay, el sugerido
+ * según la plantilla («hasta las 18 horas del 19/12/2026»). Los informes guardados antes de que fuera manual siguen saliendo igual.
+ */
+const textoVigencia = (b) => {
+  const manual = String(b.vigencia?.texto ?? "").trim();
+  if (manual) return manual;
+  const { hasta, fecha } = b.vigencia;
+  return `hasta las ${hasta === "23:59" ? "23:59" : `${hasta.slice(0, 2)} horas`} del ${String(fecha).split("-").reverse().join("/")}`;
+};
+
+module.exports = { ZONA_DE_CIUDAD, fijoDeZona, masGrave, condicionDeZona, resultadoDeCiudades, textoVigencia };

@@ -4,7 +4,7 @@
  *
  *   A  · 1° informe lunes a sábado (12 h, vigencia hasta las 18 h): día 1 = lo que resta del día → máximas y nocturnas, sin presión.
  *   B  · 2° informe lunes a sábado (18 h, hasta las 23:59) = 1° del domingo: día 1 = sólo nocturnas.
- *   C  · 3° informe lunes a sábado (00 h, hasta las 12 h) = 2° del domingo: tres días completos, mínimas y máximas; el día 1 suma también
+ *   C  · 3° informe lunes a sábado (00 h, vigencia sugerida hasta las 24 h) = 2° del domingo: tres días completos, mínimas y máximas; el día 1 suma también
  *        las nocturnas (la temperatura de esa noche, como en el 1° y 2° informe).
  *
  * El borrador es autodescriptivo (cada día lleva sus `temps` y si lleva `presion`), así el PDF y las validaciones no necesitan
@@ -23,14 +23,14 @@ const MIN_MAX = { temps: ["tmin", "tmax"], presion: true };
 export const PLANTILLAS = {
   A: { vigenciaHasta: "18:00", sigueDia: false, dias: [{ temps: ["tmax", "tnoct"], presion: false, hoy: true }, MIN_MAX, MIN_MAX] },
   B: { vigenciaHasta: "23:59", sigueDia: false, dias: [{ temps: ["tnoct"], presion: true }, MIN_MAX, MIN_MAX] },
-  C: { vigenciaHasta: "12:00", sigueDia: true, dias: [{ temps: ["tmin", "tmax", "tnoct"], presion: true }, MIN_MAX, MIN_MAX] },
+  C: { vigenciaHasta: "24:00", sigueDia: true, dias: [{ temps: ["tmin", "tmax", "tnoct"], presion: true }, MIN_MAX, MIN_MAX] },
 };
 export const BOTONES = [
-  { id: "ls1", grupo: "Lunes a sábado", nombre: "1° informe", salida: "12:00", plantilla: "A", domingo: false, resumen: "Sale a las 12 h · vigencia hasta las 18 h · hoy: máximas y nocturnas" },
-  { id: "ls2", grupo: "Lunes a sábado", nombre: "2° informe", salida: "18:00", plantilla: "B", domingo: false, resumen: "Sale a las 18 h · vigencia hasta las 23:59 · hoy: sólo nocturnas" },
-  { id: "ls3", grupo: "Lunes a sábado", nombre: "3° informe", salida: "00:00", plantilla: "C", domingo: false, resumen: "Sale a las 00 h · vigencia hasta las 12 h · 3 días de mínimas y máximas (hoy, además, nocturnas)" },
-  { id: "do1", grupo: "Domingo", nombre: "1° informe", salida: "18:00", plantilla: "B", domingo: true, resumen: "Sale a las 18 h · vigencia hasta las 23:59 · hoy: sólo nocturnas" },
-  { id: "do2", grupo: "Domingo", nombre: "2° informe", salida: "00:00", plantilla: "C", domingo: true, resumen: "Sale a las 00 h (ya lunes) · vigencia hasta las 12 h · 3 días de mínimas y máximas (hoy, además, nocturnas)" },
+  { id: "ls1", grupo: "Lunes a sábado", nombre: "1° informe", salida: "12:00", plantilla: "A", domingo: false, resumen: "Sale a las 12 h · vigencia manual · hoy: máximas y nocturnas" },
+  { id: "ls2", grupo: "Lunes a sábado", nombre: "2° informe", salida: "18:00", plantilla: "B", domingo: false, resumen: "Sale a las 18 h · vigencia manual · hoy: sólo nocturnas" },
+  { id: "ls3", grupo: "Lunes a sábado", nombre: "3° informe", salida: "00:00", plantilla: "C", domingo: false, resumen: "Sale a las 00 h · vigencia manual · 3 días de mínimas y máximas (hoy, además, nocturnas)" },
+  { id: "do1", grupo: "Domingo", nombre: "1° informe", salida: "18:00", plantilla: "B", domingo: true, resumen: "Sale a las 18 h · vigencia manual · hoy: sólo nocturnas" },
+  { id: "do2", grupo: "Domingo", nombre: "2° informe", salida: "00:00", plantilla: "C", domingo: true, resumen: "Sale a las 00 h (ya lunes) · vigencia manual · 3 días de mínimas y máximas (hoy, además, nocturnas)" },
 ];
 export const botonDe = (id) => BOTONES.find((x) => x.id === id);
 export const nombreDeBoton = (id) => { const x = botonDe(id); return x ? `${x.nombre} · ${x.grupo.toLowerCase()}` : "Informe"; };
@@ -68,7 +68,8 @@ function diaVacio(cfg, fecha) {
 /** Las fechas que dependen del día de trabajo: los tres días y la vigencia. */
 function conFechas(b) {
   const p = PLANTILLAS[b.plantilla], primero = sumarDias(b.fecha, p.sigueDia ? 1 : 0);
-  return { ...b, vigencia: { hasta: p.vigenciaHasta, fecha: p.sigueDia ? primero : b.fecha }, dias: b.dias.map((d, i) => ({ ...d, fecha: sumarDias(primero, i) })) };
+  const texto = b.vigencia?.texto; // la vigencia escrita a mano sobrevive a un cambio de fecha
+  return { ...b, vigencia: { hasta: p.vigenciaHasta, fecha: p.sigueDia ? primero : b.fecha, ...(texto !== undefined ? { texto } : {}) }, dias: b.dias.map((d, i) => ({ ...d, fecha: sumarDias(primero, i) })) };
 }
 export function borradorNuevo(botonId, fecha = fechaSugerida(botonId)) {
   const x = botonDe(botonId), p = PLANTILLAS[x.plantilla];
@@ -118,7 +119,7 @@ export function conCampoV2(b, camino, valor) {
 /** ¿Se escribió algo? (si no, descartarlo no pierde nada). */
 export function conAlgoV2(b) {
   const vacio = borradorNuevo(b.boton, b.fecha);
-  const sin = (x) => JSON.stringify({ ...x, fecha: null, vigencia: null, dias: x.dias.map((d) => ({ ...d, fecha: null })) });
+  const sin = (x) => JSON.stringify({ ...x, fecha: null, vigencia: x.vigencia?.texto ?? null, dias: x.dias.map((d) => ({ ...d, fecha: null })) });
   return sin(b) !== sin(vacio);
 }
 
@@ -130,6 +131,14 @@ export function textoRango(r, unidad = "°C") {
   if (!r || String(r.desde ?? "").trim() === "") return "";
   const u = (x) => (unidad === "%" ? `${x}%` : unidad === "°C" ? `${x}° C` : `${x} ${unidad}`);
   return String(r.hasta ?? "").trim() === "" || num(r.hasta) === num(r.desde) ? u(r.desde) : unidad === "%" ? `${r.desde}% - ${r.hasta}%` : `${u(r.desde)} a ${u(r.hasta)}`;
+}
+
+/** Lo que sale después de «VIGENCIA: »: lo escrito a mano o, si no hay, el sugerido según la plantilla. */
+export function textoVigencia(b) {
+  const manual = String(b.vigencia?.texto ?? "").trim();
+  if (manual) return manual;
+  const { hasta, fecha } = b.vigencia;
+  return `hasta las ${hasta === "23:59" ? "23:59" : `${hasta.slice(0, 2)} horas`} del ${fechaCorta(fecha)}`;
 }
 
 // --- validación ---------------------------------------------------------------------------------------------------
@@ -150,6 +159,7 @@ export function problemasV2(b) {
     if (x.domingo && !dom) p.push(`El día de trabajo es ${nombreDia(b.fecha).toLowerCase()}, pero este es un informe de domingo`);
     if (!x.domingo && dom) p.push("El día de trabajo es domingo, pero este es un informe de lunes a sábado");
   }
+  if (b.vigencia?.texto !== undefined && !String(b.vigencia.texto).trim()) p.push("Falta el texto de la vigencia");
   b.dias.forEach((d, i) => {
     const D = `Día ${i + 1} (${fechaCorta(d.fecha)})`;
     if (!d.resumen.trim()) p.push(`${D}: falta el texto del día`);

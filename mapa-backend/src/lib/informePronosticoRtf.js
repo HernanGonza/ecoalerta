@@ -1,5 +1,5 @@
 const { errorDeInforme } = require("./informePronosticoPdf");
-const { fijoDeZona, masGrave, condicionDeZona, resultadoDeCiudades } = require("./informeResumen");
+const { fijoDeZona, masGrave, condicionDeZona, resultadoDeCiudades, textoVigencia } = require("./informeResumen");
 const { faseDelDia } = require("./luna");
 const { formato: { ZONAS, ROTULO, CABECERA, fechaLarga, fechaCorta, temp, rango } } = require("./informePronosticoDocx");
 
@@ -43,7 +43,7 @@ function cuerpo(b) {
   x.push(p("PARA LA PROVINCIA DE MISIONES", { bold: true, size: 24, color: C.verde2, centro: true, despues: 0 }));
   x.push(p("Dirección General de Alerta Temprana · Subsecretaría de Ordenamiento Territorial", { size: 16, color: C.gris, centro: true, despues: 0 }));
   x.push(p("Ministerio de Ecología y Recursos Naturales Renovables de la Provincia de Misiones", { size: 16, color: C.gris, centro: true, despues: 60 }));
-  x.push(p(`VIGENCIA: hasta las ${b.vigencia.hasta === "23:59" ? "23:59" : `${b.vigencia.hasta.slice(0, 2)} horas`} del ${fechaCorta(b.vigencia.fecha)}`, { bold: true, color: C.rojo, centro: true, despues: 200 }));
+  x.push(p(`VIGENCIA: ${textoVigencia(b)}`, { bold: true, color: C.rojo, centro: true, despues: 200 }));
   const W = 10000, color = (t) => (t === "tmax" ? C.rojo : C.azul), rot = (t) => ({ t, bold: true, color: C.verde });
   b.dias.forEach((d, i) => {
     x.push(p(fechaLarga(d.fecha), { bold: true, size: 28, color: C.verde, antes: i ? 300 : 0 }));

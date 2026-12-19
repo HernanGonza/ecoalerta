@@ -30,7 +30,7 @@ export default function TarjetaInformePronostico({ informe, actual, enElMapa, gu
   return <li className={`alerta-tarjeta pron-tarjeta${enElMapa ? " alerta-tarjeta--elegida" : ""}`} onClick={acciones.verEnMapa} tabIndex={0} aria-current={enElMapa || undefined} onKeyDown={(ev) => { if (ev.target === ev.currentTarget && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); acciones.verEnMapa(); } }} title="Tocá la tarjeta para verlo en el mapa de acá">
     <div className="alerta-tarjeta__cab">
       <strong>Informe #{informe.id}{b.version === 2 ? ` · ${nombreDeBoton(b.boton)}` : ""}</strong>
-      <span className="pron-fecha">{new Date(`${b.fecha}T12:00:00Z`).toLocaleDateString("es-AR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })}{b.emision ? ` · ${b.emision} h` : ""}{b.vigencia ? ` · hasta las ${b.vigencia.hasta} h` : ""}</span>
+      <span className="pron-fecha">{new Date(`${b.fecha}T12:00:00Z`).toLocaleDateString("es-AR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })}{b.emision ? ` · ${b.emision} h` : ""}{b.vigencia ? ` · ${b.vigencia.texto?.trim() || `hasta las ${b.vigencia.hasta} h`}` : ""}</span>
       {enElMapa && <span className="alerta-tarjeta__viendo">En el mapa de acá</span>}
     </div>
     <div className="pron-insignias" aria-label="Estado del informe">
