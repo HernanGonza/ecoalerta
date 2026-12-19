@@ -279,3 +279,6 @@
 .ens-cajon-izq--abierto { transform: none; visibility: visible; transition: transform 0.28s var(--ease-out, ease); }
 .ens-cajon-izq-visor { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--bg); }
 @media (max-width: 760px) { .ens-cajon-izq { width: 100vw; } }
+
+/* Temperaturas del informe con plantilla (mínima, máxima y nocturna): una al lado de la otra, sean 2 (desde/hasta) o 3. */
+.ens-cajon .ens-par.pron-temps { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
