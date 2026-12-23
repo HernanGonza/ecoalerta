@@ -146,11 +146,9 @@ async function generarAmbos(placa) {
 // lugar de la lista de fenómenos va un solo renglón: el ícono (sol o copo) con «Calor extremo» / «Frío extremo»,
 // subrayado con el color del nivel más alto (y mitad y mitad si hay un segundo nivel).
 const LAYOUTS_MAPA = {
-  feed: { periodo: { x: 180, y: 345, w: 860, h: 175, r: 87 }, mapa: { x: 431, y: 414, w: 1614, h: 2011 }, niveles: { x: 195, y: 625, w: 640 }, fenomeno: { x: 165, y: 1200, iw: 190, fontSize: 46, gap: 30 } },
-  historias: { periodo: { x: 630, y: 448, w: 945, h: 200, r: 100 }, mapa: { x: 191, y: 979, w: 1862, h: 2319 }, niveles: { x: 160, y: 886, w: 780 }, fenomeno: { x: 165, y: 1570, iw: 250, fontSize: 60, gap: 40 } },
+  feed: { periodo: { x: 180, y: 345, w: 860, h: 175, r: 87 }, mapa: { x: 431, y: 414, w: 1614, h: 2011 }, niveles: { x: 150, y: 540, w: 1040, fuente: 31 }, fenomeno: { x: 165, iw: 190, fontSize: 46, gap: 30 } },
+  historias: { periodo: { x: 630, y: 448, w: 945, h: 200, r: 100 }, mapa: { x: 191, y: 979, w: 1862, h: 2319 }, niveles: { x: 140, y: 720, w: 1090, fuente: 38 }, fenomeno: { x: 165, iw: 250, fontSize: 60, gap: 40 } },
 };
-const NIVELES_VIEWBOX = { w: 450.67, h: 331.51 };
-const NIVELES_TEXTO = { titulo: { x: 38.81, y: 60.36, size: 38.46 }, filaX: 87.93, filaY: [111.72, 155.51, 199.3, 238.72], size: 30.65, lineH: 32.4, maxWidth: NIVELES_VIEWBOX.w - 87.93 - 24 };
 const FUENTE_PERIODO_MIN = 22;
 
 function pill(ctx, x, y, w, h, r) {
@@ -171,13 +169,34 @@ function ajustar(ctx, texto, maxWidth) {
   if (actual) lineas.push(actual);
   return lineas;
 }
-let nivelesSvg;
-const nivelesImg = new Map();
-function rasterizarNiveles(w, h) {
-  nivelesSvg = nivelesSvg || fs.readFileSync(path.join(PLACAS_DIR, 'NIVELES DE ALERTA.svg'), 'utf8').replace(/<text[\s\S]*?<\/text>/g, '');
-  const clave = `${w}x${h}`;
-  if (!nivelesImg.has(clave)) nivelesImg.set(clave, loadImage(Buffer.from(nivelesSvg.replace(/<svg\b([^>]*)>/, (m, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="${w}" height="${h}">`))));
-  return nivelesImg.get(clave);
+const ORDEN_CAJA = ['Rojo', 'Naranja', 'Amarillo', 'Verde'];
+/** Caja translúcida «NIVEL DE ALERTA» con los 4 niveles, sus títulos y descripciones (los del SMN). Devuelve su borde de abajo. */
+function dibujarCajaNiveles(ctx, { x, y, w, fuente }) {
+  const pad = Math.round(fuente * 1.1), punto = Math.round(fuente * 0.62), sangria = punto * 2 + Math.round(fuente * 0.55);
+  const anchoTexto = w - 2 * pad - sangria, lh = Math.round(fuente * 1.25);
+  const filas = ORDEN_CAJA.map((n) => {
+    const c = categorias.find((k) => k.nombre === n);
+    ctx.font = `bold ${fuente}px ${OAK_SANS}`;
+    const tit = ajustar(ctx, c.titulo, anchoTexto);
+    ctx.font = `${Math.round(fuente * 0.92)}px ${OAK_SANS}`;
+    return { c, tit, lin: ajustar(ctx, c.texto, anchoTexto) };
+  });
+  const tituloH = Math.round(fuente * 1.9), aire = Math.round(fuente * 0.7);
+  const alto = pad + tituloH + filas.reduce((s, f) => s + (f.tit.length + f.lin.length) * lh + aire, 0) - aire + pad;
+  ctx.fillStyle = 'rgba(255,255,255,.14)'; pill(ctx, x, y, w, alto, Math.round(fuente * 1.6)); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `bold ${Math.round(fuente * 1.25)}px ${OAK_SANS}`;
+  ctx.fillText('NIVEL DE ALERTA', x + pad, y + pad + Math.round(fuente * 1.1));
+  let yy = y + pad + tituloH;
+  for (const { c, tit, lin } of filas) {
+    ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(x + pad + punto, yy + Math.round(fuente * 0.55), punto, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${fuente}px ${OAK_SANS}`;
+    tit.forEach((l, i) => ctx.fillText(l, x + pad + sangria, yy + fuente + i * lh));
+    ctx.font = `${Math.round(fuente * 0.92)}px ${OAK_SANS}`;
+    lin.forEach((l, i) => ctx.fillText(l, x + pad + sangria, yy + fuente + (tit.length + i) * lh));
+    yy += (tit.length + lin.length) * lh + aire;
+  }
+  return y + alto;
 }
 
 async function generarMapa({ alerta, datos: d }, tamano) {
@@ -189,16 +208,8 @@ async function generarMapa({ alerta, datos: d }, tamano) {
   const colorDe = new Map(categorias.map((c) => [c.nombre, c.color]));
   await dibujarMapaEnRecuadro(ctx, new Map(zonas.map((z) => [String(z.id), colorDe.get(z.categoria)])), layout.mapa);
 
-  // Caja «NIVEL DE ALERTA»
-  const niv = layout.niveles, esc = niv.w / NIVELES_VIEWBOX.w, nivH = Math.round(NIVELES_VIEWBOX.h * esc);
-  ctx.drawImage(await rasterizarNiveles(niv.w * 2, nivH * 2), niv.x, niv.y, niv.w, nivH);
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.font = `bold ${NIVELES_TEXTO.titulo.size * esc}px ${OAK_SANS}`;
-  ctx.fillText('NIVEL DE ALERTA', niv.x + NIVELES_TEXTO.titulo.x * esc, niv.y + NIVELES_TEXTO.titulo.y * esc);
-  ctx.font = `${NIVELES_TEXTO.size * esc}px ${OAK_SANS}`;
-  categorias.forEach((c, i) => {
-    ajustar(ctx, c.accion, NIVELES_TEXTO.maxWidth * esc).forEach((linea, j) => ctx.fillText(linea, niv.x + NIVELES_TEXTO.filaX * esc, niv.y + NIVELES_TEXTO.filaY[i] * esc + j * NIVELES_TEXTO.lineH * esc));
-  });
+  // Caja «NIVEL DE ALERTA»: cada nivel con su título y la descripción del SMN (el alto sale del texto).
+  const cajaBottom = dibujarCajaNiveles(ctx, layout.niveles);
 
   // Período: pill blanca con ajuste automático (como en la placa de las meteorológicas).
   const p = layout.periodo;
@@ -220,7 +231,7 @@ async function generarMapa({ alerta, datos: d }, tamano) {
   // Fenómeno: ícono + nombre subrayado con el color del nivel (o dos mitades).
   const ic = iconosDeTipo(alerta, zonas)[0];
   if (ic) {
-    const f = layout.fenomeno;
+    const f = { ...layout.fenomeno, y: cajaBottom + 60 };
     dibujarIcono(ctx, ICONOS_TIPO[alerta], f.x, f.y, f.iw, '#fff');
     const tx = f.x + f.iw + f.gap, baseline = f.y + f.iw / 2 + Math.round(f.fontSize * 0.34), nombre = TIPO[alerta].nombre;
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff'; ctx.font = `bold ${f.fontSize}px ${OAK_SANS}`;

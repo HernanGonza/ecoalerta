@@ -298,7 +298,7 @@ export default function TemperaturasExtremasPage() {
           <ul>{enFila.map((v) => tarjeta(v, true))}</ul>
         </div>}
         {vigentes?.length === 0 && <p className="admin-panel__hint">No hay alertas por temperaturas extremas vigentes en el mapa público.</p>}
-        <details><summary>Qué significa cada nivel</summary>{catalogo.categorias.map((c) => <p key={c.nombre}><strong>{c.nombre} · {c.accion}</strong><br />{c.descripcion}</p>)}</details>
+        <details><summary>Qué significa cada nivel</summary>{catalogo.categorias.map((c) => <p key={c.nombre}><strong>{c.titulo}</strong><br />{c.texto}</p>)}</details>
         <EmbedShare path="/embed/alertas-temperaturas-extremas" title="Alertas por temperaturas extremas · Misiones" />
       </>}
     </section>

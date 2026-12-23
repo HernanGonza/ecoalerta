@@ -10,14 +10,16 @@ const tipos = [
   { id: 'frio', nombre: 'Frío extremo', titulo: 'FRÍO EXTREMO', icono: 'copo' },
 ];
 
-// Colores y acciones de las meteorológicas; la descripción es la del SMN para temperaturas extremas.
-const DESCRIPCION = {
-  Verde: 'Sin efecto sobre la salud. Sin peligro sobre la salud de la población.',
-  Amarillo: 'Efecto leve a moderado en la salud. Pueden ser peligrosas, sobre todo para los grupos de riesgo, como niños y niñas, personas mayores de 65 años, con enfermedades crónicas.',
-  Naranja: 'Efecto moderado a alto en la salud. Pueden ser muy peligrosas, especialmente para los grupos de riesgo.',
-  Rojo: 'Efecto alto a extremo en la salud. Muy peligrosas. Pueden afectar a todas las personas, incluso a las saludables.',
+// Colores y acciones de las meteorológicas; los textos son los del SMN para temperaturas extremas (tal cual): `efecto` va
+// en el título del nivel («Nivel rojo: efecto alto a extremo en la salud») y `texto` es su descripción.
+const SMN = {
+  Rojo: { efecto: 'efecto alto a extremo en la salud', texto: 'Muy peligrosas. Pueden afectar a todas las personas, incluso a las saludables.' },
+  Naranja: { efecto: 'efecto moderado a alto en la salud', texto: 'Pueden ser muy peligrosas, especialmente para los grupos de riesgo.' },
+  Amarillo: { efecto: 'efecto leve a moderado en la salud', texto: 'Pueden ser peligrosas, sobre todo para los grupos de riesgo, como niños y niñas, personas mayores de 65 años, con enfermedades crónicas.' },
+  Verde: { efecto: 'sin efecto sobre la salud', texto: 'Sin peligro sobre la salud de la población.' },
 };
-const categorias = categoriasMeteo.map((c) => ({ ...c, descripcion: DESCRIPCION[c.nombre] }));
+const categorias = categoriasMeteo.map((c) => ({ ...c, titulo: `Nivel ${c.nombre.toLowerCase()}: ${SMN[c.nombre].efecto}`, texto: SMN[c.nombre].texto,
+  descripcion: `${SMN[c.nombre].efecto.charAt(0).toUpperCase()}${SMN[c.nombre].efecto.slice(1)}. ${SMN[c.nombre].texto}` }));
 
 const ORDEN_NIVEL = { Verde: 0, Amarillo: 1, Naranja: 2, Rojo: 3 };
 const NIVELES_ALERTA = ['Amarillo', 'Naranja', 'Rojo'];
