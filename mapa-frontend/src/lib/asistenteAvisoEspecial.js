@@ -1,6 +1,7 @@
 import { asistente, opciones, leerOpciones, pasoVistaPrevia, htmlPlacaLista } from "./pasos";
 import { esc } from "./ui";
 import * as api from "../api";
+import { listaEditable } from "./asistentePlacasAlerta";
 
 /**
  * Crear la placa de un aviso especial, paso a paso dentro de un modal: título (dos líneas) →
@@ -25,19 +26,45 @@ export const TITULO = "Aviso especial";
 const MAX_TITULO = 40;
 // Íconos de la fila del texto: los de los fenómenos de las alertas (igual que en el backend: ICONOS_AVISO). Las imágenes son las del mapa.
 const ICONOS = [["tormentas", "Tormentas"], ["tormentas-severas", "Tormentas severas"], ["lluvias-intensas", "Lluvias intensas"], ["vientos-fuertes", "Vientos fuertes"], ["granizo", "Granizo"], ["inundacion", "Inundación"], ["calor", "Calor extremo"], ["frio", "Frío extremo"]];
+// El sprite de cada ícono es blanco (en el mapa va sobre un fondo oscuro): se muestra en un recuadro oscuro, recortado a su primer dibujo.
+const chipIcono = (id) => `<span class="icono-aviso" style="background-image:url('/iconos/alertas/${esc(id)}.png')" aria-hidden="true"></span>`;
 const pasoIcono = {
-  pregunta: "¿Qué ícono lleva el texto?", ayuda: "Es el que va al lado del aviso que escribiste: elegí el fenómeno.",
-  html: (s) => opciones({ nombre: "icono", tipo: "radio", items: ICONOS.map(([valor, titulo]) => ({ valor, titulo, img: `/iconos/alertas/${valor}.png`, marcada: (s.icono || "tormentas") === valor })) }),
-  // Las imágenes son tiras de 2250×324 con el ícono a la izquierda: se recortan (y se oscurecen) con la clase de la leyenda del mapa.
-  alMostrar: (popup) => popup.querySelectorAll(".paso-opcion__caja img").forEach((img) => { const w = document.createElement("span"); w.className = "weather-legend__icon"; img.replaceWith(w); w.append(img); }),
+  pregunta: "¿Qué ícono lleva el texto?", ayuda: "Es el que va al lado del aviso que escribiste: elegí el fenómeno. Más adelante podés sumar más líneas, cada una con el suyo.",
+  html: (s) => `<div class="paso-opciones paso-opciones--iconos">${ICONOS.map(([valor, titulo]) => `<label class="paso-opcion"><input type="radio" name="icono" value="${valor}" ${(s.icono || "tormentas") === valor ? "checked" : ""}><span class="paso-opcion__caja paso-opcion__caja--icono">${chipIcono(valor)}<strong>${esc(titulo)}</strong></span></label>`).join("")}</div>`,
   leer: (popup) => ({ icono: leerOpciones(popup, "icono")[0] || "tormentas" }),
 };
+
+// Líneas extra: cada una con su ícono y su texto, con «+» para sumar y − para sacar (hasta MAX_LINEAS).
+const MAX_LINEAS = 4, MAX_TEXTO_LINEA = 300;
+function pasoLineas() {
+  let lista;
+  const opcionesIcono = (sel) => ICONOS.map(([v, n]) => `<option value="${v}" ${v === sel ? "selected" : ""}>${esc(n)}</option>`).join("");
+  return {
+    pregunta: "¿Sumamos más líneas?", ayuda: `Opcional. Con «+ Agregar línea» sumás otra debajo del texto, con su propio ícono (hasta ${MAX_LINEAS}). Con − la sacás.`,
+    html: () => `<div class="paso-filas" data-lista></div>`,
+    alMostrar: (popup, s) => {
+      lista = listaEditable({
+        popup, items: (s.lineas || []).map((x) => ({ ...x })), min: 0, max: MAX_LINEAS, textoAgregar: "Agregar línea",
+        nuevo: () => ({ icono: "tormentas", texto: "" }),
+        fila: (it) => `${chipIcono(it.icono)}
+          <select class="paso-select" data-campo="icono" aria-label="Ícono">${opcionesIcono(it.icono)}</select>
+          <input class="paso-input paso-fila__texto" data-campo="texto" maxlength="${MAX_TEXTO_LINEA}" value="${esc(it.texto)}" placeholder="Ej.: Posible caída de granizo" aria-label="Texto de la línea">`,
+        leerFila: (el) => ({ icono: el.querySelector("[data-campo=icono]").value, texto: el.querySelector("[data-campo=texto]").value.trim() }),
+        alCambiar: (caja) => caja.querySelectorAll("[data-campo=icono]").forEach((sel) => sel.addEventListener("change", () => {
+          sel.closest("[data-fila]").querySelector(".icono-aviso").style.backgroundImage = `url('/iconos/alertas/${sel.value}.png')`;
+        })),
+      });
+    },
+    leer: () => ({ lineas: lista.leer() }),
+    validar: (s) => (s.lineas.every((x) => x.texto) ? null : "Completá el texto de cada línea (o sacala con −)."),
+  };
+}
 // Los colores de letra que corresponden (los de las alertas, más el verde) y el blanco.
 const COLORES = ["Amarillo", "Naranja", "Rojo", "Verde", "Blanco"];
 const HEX_COLOR = { Amarillo: "#FDE743", Naranja: "#F9881F", Rojo: "#F3162C", Verde: "#22C382", Blanco: "#FFFFFF" };
-const valoresDe = (s) => ({ titulo: s.titulo, subtitulo: s.subtitulo, colorTitulo: s.colorTitulo, colorTexto: s.colorTexto, colorEmision: s.colorEmision, texto: s.texto, emitidoEn: s.emitidoEn, fondo: s.fondo, icono: s.icono, imagen: s.imagen });
+const valoresDe = (s) => ({ titulo: s.titulo, subtitulo: s.subtitulo, colorTitulo: s.colorTitulo, colorTexto: s.colorTexto, colorEmision: s.colorEmision, texto: s.texto, emitidoEn: s.emitidoEn, fondo: s.fondo, icono: s.icono, lineas: s.lineas || [], imagen: s.imagen });
 // El File no se puede serializar: para saber si cambió alcanza con nombre + tamaño + fecha.
-const claveDe = (s) => JSON.stringify([s.titulo, s.subtitulo, s.colorTitulo, s.colorTexto, s.colorEmision, s.texto, s.emitidoEn, s.fondo, s.icono, s.imagen && [s.imagen.name, s.imagen.size, s.imagen.lastModified]]);
+const claveDe = (s) => JSON.stringify([s.titulo, s.subtitulo, s.colorTitulo, s.colorTexto, s.colorEmision, s.texto, s.emitidoEn, s.fondo, s.icono, s.lineas, s.imagen && [s.imagen.name, s.imagen.size, s.imagen.lastModified]]);
 
 // Los fondos: los rayos de siempre y las 33 fotos de las placas del pronóstico, agrupadas por condición (como vienen numeradas).
 const GRUPOS_FOTOS = [["tormenta", "Tormenta", 1, 5], ["lluvia", "Lluvia", 6, 11], ["algo-nublado", "Algo nublado", 12, 17], ["parcialmente-nublado", "Parcialmente nublado", 18, 22], ["nublado", "Nublado", 23, 27], ["despejado", "Despejado", 28, 33]];
@@ -121,6 +148,7 @@ export function crearAvisoEspecialPorPasos({ inicial = {}, vistaPrevia, guardar 
       leer: (popup) => ({ texto: popup.querySelector("#paso-texto").value }),
       validar: (s) => (s.texto.trim() ? null : "Escribí el texto del aviso.") },
     pasoIcono,
+    pasoLineas(),
     pasoColor({ clave: "colorTexto", pregunta: "¿De qué color es el texto?", ayuda: "Es el color del aviso que escribiste." }),
     { pregunta: "¿Cuándo se emite?", ayuda: "Sale con el reloj al lado: «Aviso emitido el DD/MM/AAAA a las HH:MMhs.».",
       html: (s) => `<label class="paso-etiqueta">Fecha y hora de emisión<input type="datetime-local" class="paso-input" id="paso-emitido" value="${esc(s.emitidoEn)}" data-foco></label>
@@ -140,5 +168,5 @@ export function crearAvisoEspecialPorPasos({ inicial = {}, vistaPrevia, guardar 
       html: `${htmlPlacaLista(placa)}<p>Quedó guardada. Para redes, usá «Publicar en redes» en la vista de la placa.</p>` };
   };
 
-  return asistente({ pasos, enviar, textoEnviar: "Confirmar y generar", estado: { titulo: TITULO, subtitulo: "", colorTitulo: "Blanco", colorTexto: "Blanco", colorEmision: "Blanco", texto: "", emitidoEn: valorLocal(new Date()), imagen: null, fondo: "rayos", icono: "tormentas", ...inicial, pestanaFondo: GRUPO_DE(Number(inicial.fondo)) || "rayos" }, ancho: 760 });
+  return asistente({ pasos, enviar, textoEnviar: "Confirmar y generar", estado: { titulo: TITULO, subtitulo: "", colorTitulo: "Blanco", colorTexto: "Blanco", colorEmision: "Blanco", texto: "", emitidoEn: valorLocal(new Date()), imagen: null, fondo: "rayos", icono: "tormentas", lineas: [], ...inicial, pestanaFondo: GRUPO_DE(Number(inicial.fondo)) || "rayos" }, ancho: 760 });
 }

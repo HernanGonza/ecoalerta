@@ -26,11 +26,14 @@ router.post("/avisos-especiales/generar", requireAuth, upload.single("imagen"), 
   const fondo = req.body?.fondo || null;
   // Ícono de la fila del texto (el fenómeno): uno de los de las alertas; sin elegir, el de tormentas.
   const icono = req.body?.icono || null;
-  const error = errorDeAvisoEspecial({ texto, emitidoEn, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo, icono });
+  // Líneas extra con su ícono: JSON [{ icono, texto }] (viene en multipart, como texto).
+  let lineas = null;
+  if (req.body?.lineas) { try { lineas = JSON.parse(req.body.lineas); } catch { return res.status(400).json({ error: "Las líneas extra no son válidas." }); } }
+  const error = errorDeAvisoEspecial({ texto, emitidoEn, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo, icono, lineas });
   if (error) return res.status(400).json({ error });
   try {
     await pendientes.resolver(req, res, {
-      generar: () => generarAvisoEspecialAmbos({ texto, emitidoEn, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo, icono, imagen: req.file?.buffer || null }),
+      generar: () => generarAvisoEspecialAmbos({ texto, emitidoEn, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo, icono, lineas, imagen: req.file?.buffer || null }),
       guardar: (pngs) => avisos.crear({ texto, emitidoEn, titulo, subtitulo, nivel: colorTitulo, usuarioId: req.usuario.usuarioId, ...pngs }),
     });
   } catch (e) {

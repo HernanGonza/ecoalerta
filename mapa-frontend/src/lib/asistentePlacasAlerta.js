@@ -96,7 +96,7 @@ function pasoTexto({ pregunta, ayuda, campo, max, filas = 6, placeholder = "", o
  * Lista editable dentro de un paso: filas con − para sacar y «+ Agregar» abajo.
  * fila(item, i) → html de los campos; leerFila(el, item) → item actualizado con lo del DOM.
  */
-function listaEditable({ popup, items, fila, leerFila, nuevo, min, max, textoAgregar, alCambiar }) {
+export function listaEditable({ popup, items, fila, leerFila, nuevo, min, max, textoAgregar, alCambiar }) {
   const caja = popup.querySelector("[data-lista]");
   const sincronizar = () => { caja.querySelectorAll("[data-fila]").forEach((el, i) => { items[i] = leerFila(el, items[i]); }); };
   const dibujar = () => {

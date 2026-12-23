@@ -21,3 +21,14 @@ test('se genera la placa con cada ícono, sin captura', async () => {
   // Cada ícono cambia la imagen (no queda siempre el de tormenta).
   assert.equal(new Set(pngs.values()).size, ICONOS_AVISO.length);
 });
+
+test('las líneas extra llevan cada una su ícono, con un máximo', async () => {
+  const lineas = [{ icono: 'inundacion', texto: 'Anegamientos en zonas bajas.' }, { icono: 'vientos-fuertes', texto: 'Ráfagas de hasta 70 km/h.' }];
+  assert.equal(errorDeAvisoEspecial({ ...base, lineas }), null);
+  assert.ok(errorDeAvisoEspecial({ ...base, lineas: [{ icono: 'granizo', texto: '' }] }));
+  assert.ok(errorDeAvisoEspecial({ ...base, lineas: [{ icono: 'volcan', texto: 'x' }] }));
+  assert.ok(errorDeAvisoEspecial({ ...base, lineas: Array(5).fill({ icono: 'granizo', texto: 'x' }) }));
+  const sin = await generateAvisoEspecial({ ...base, tamano: 'historias' });
+  const con = await generateAvisoEspecial({ ...base, lineas, tamano: 'historias' });
+  assert.notEqual(sin.toString('base64'), con.toString('base64'));
+});
