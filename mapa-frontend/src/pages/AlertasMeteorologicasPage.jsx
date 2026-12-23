@@ -360,6 +360,7 @@ export default function AlertasMeteorologicasPage() {
           onElegir={(emision) => { const c = smn?.alertas.find(a => a.emision === emision); if (c?.yaPublicada) irAPublicada(c.yaPublicada); else usarComoBase(emision); }} />
         <div className="admin-acciones">
           <button className="btn btn--primary btn--block" onClick={nuevaAlerta}>Nueva alerta</button>
+          <Link className="btn btn--block" to="/panel/alertas-temperaturas-extremas">Alerta por temperaturas extremas (calor o frío)</Link>
         </div>
         {(nueva || cambios) && <div className="avisos-lista avisos-lista--pendiente">
           <h2>{nueva ? 'Alerta nueva · sin publicar' : `Corrección de «${publicado?.periodo || 'la alerta'}» · sin publicar`}</h2>

@@ -161,8 +161,25 @@ function redondeado(c, x, y, w, h, r) {
 
 const NOMBRES = Object.keys(ICONOS);
 
+// Íconos de las alertas por temperaturas extremas: se dibujan igual pero NO figuran en NOMBRES (que es lo que se
+// ofrece para elegir en las recomendaciones de las placas de alertas meteorológicas).
+const ICONOS_EXTRA = {
+  // Copo de nieve: 6 brazos con dos ramitas cada uno.
+  copo(c) {
+    c.lineWidth = 7;
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI) / 3;
+      c.save(); c.translate(50, 50); c.rotate(a);
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -44); c.stroke();
+      c.beginPath(); c.moveTo(-12, -32); c.lineTo(0, -22); c.lineTo(12, -32); c.stroke();
+      c.restore();
+    }
+    c.beginPath(); c.arc(50, 50, 5, 0, Math.PI * 2); c.fill();
+  },
+};
+
 function dibujarIcono(ctx, nombre, x, y, tamano, color = "#fff") {
-  const dibujo = ICONOS[nombre];
+  const dibujo = ICONOS[nombre] || ICONOS_EXTRA[nombre];
   if (!dibujo) return;
   ctx.save();
   ctx.translate(x, y); ctx.scale(tamano / 100, tamano / 100);

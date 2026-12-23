@@ -191,7 +191,7 @@ export async function vigenciasPorNivelPorPasos({ pub, catalogo, alTerminar }) {
   if (!nivelesPresentes(zonas).length) return null;
   const enviar = async (s) => {
     // Sin nada distinto de lo normal se borran los tramos: la alerta vale entera hasta que se saca sola.
-    await api.cambiarTramosAlerta(pub.id, paraEnviar(s) || {});
+    await (pub._api || api).cambiarTramosAlerta(pub.id, paraEnviar(s) || {});
     alTerminar?.();
     return { tipo: "ok", titulo: "Vigencias guardadas", datos: true, html: "<p>El mapa público cambia solo el nivel de cada departamento a la hora que corresponde (se actualiza cada minuto).</p>" };
   };

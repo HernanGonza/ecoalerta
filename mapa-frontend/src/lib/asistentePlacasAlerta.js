@@ -30,7 +30,7 @@ const NIVELES = ["Amarillo", "Naranja", "Rojo"];
 const ORDEN = { Verde: 0, Gris: 0, Amarillo: 1, Naranja: 2, Rojo: 3 };
 const NOMBRE_ICONO = { objetos: "Silla y viento", arroyos: "Auto y arroyo", resguardo: "Casa segura", informado: "Celular", emergencias: "Teléfono 911", reloj: "Reloj", ubicacion: "Ubicación", tormenta: "Tormenta", alerta: "Alerta (!)" };
 // Fenómenos del mapa → cómo se leen en el título («ALERTA POR TORMENTA»).
-const FENOMENO = { tormentas: "tormenta", "tormentas-severas": "tormentas severas", "vientos-fuertes": "vientos fuertes", granizo: "granizo", inundacion: "inundación", "lluvias-intensas": "lluvias intensas" };
+const FENOMENO = { tormentas: "tormenta", "tormentas-severas": "tormentas severas", "vientos-fuertes": "vientos fuertes", granizo: "granizo", inundacion: "inundación", calor: "calor extremo", frio: "frío extremo", "lluvias-intensas": "lluvias intensas" };
 
 /** Nivel del mapa de una publicación: el más alto de sus departamentos (Amarillo si están todos en verde). */
 export function nivelDelMapa(pub) {
@@ -247,7 +247,7 @@ export async function cambiarVigenciaPorPasos({ pub, catalogo, placa: editada = 
   ];
   const enviar = async (s) => {
     const cambio = !pub.smn && s.vigenteMapa !== valorLocal(new Date(pub.vigenteHasta));
-    if (cambio) await api.cambiarVigenciaAlerta(pub.id, new Date(s.vigenteMapa).toISOString());
+    if (cambio) await A(pub).cambiarVigenciaAlerta(pub.id, new Date(s.vigenteMapa).toISOString());
     const placa = await g.guardar(s);
     alTerminar?.();
     return resultado(placa, cambio ? `La alerta ahora se ve hasta el ${fechaHora(s.vigenteMapa)} h. ` : "", editada);

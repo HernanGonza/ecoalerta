@@ -328,4 +328,4 @@ const RECOMENDACIONES_PREDETERMINADAS = [
   { icono: 'emergencias', texto: 'Ante Emergencias llamá a 911 o Defensa Civil 103' },
 ];
 
-module.exports = { generatePlacaAlerta, generarPlacaAlertaAmbos, dibujarTitulo, planearFilas, dibujarFilas, loadFondos, LAYOUTS, COLOR, errorDePlacaAlerta, normalizarPlacaAlerta, lineaVigencia, lineaVigenciaNivel, RECOMENDACIONES_PREDETERMINADAS, ICONOS, TIPOS, NIVELES, LIMITES };
+module.exports = { generatePlacaAlerta, generarPlacaAlertaAmbos, dibujarFuenteSmn, dibujarTitulo, planearFilas, dibujarFilas, loadFondos, LAYOUTS, COLOR, errorDePlacaAlerta, normalizarPlacaAlerta, lineaVigencia, lineaVigenciaNivel, RECOMENDACIONES_PREDETERMINADAS, ICONOS, TIPOS, NIVELES, LIMITES };

@@ -18,6 +18,8 @@ const EmbedAlertasPage = lazy(() => import("./pages/EmbedAlertasPage"));
 const EmbedRiesgoPage = lazy(() => import("./pages/EmbedRiesgoPage"));
 const AlertasMeteorologicasPage = lazy(() => import("./pages/AlertasMeteorologicasPage"));
 const EmbedAlertasMeteorologicasPage = lazy(() => import("./pages/EmbedAlertasMeteorologicasPage"));
+const TemperaturasExtremasPage = lazy(() => import("./pages/TemperaturasExtremasPage"));
+const EmbedTemperaturasExtremasPage = lazy(() => import("./pages/EmbedTemperaturasExtremasPage"));
 const AvisosCortoPlazoPage = lazy(() => import("./pages/AvisosCortoPlazoPage"));
 const AvisoEspecialPage = lazy(() => import("./pages/AvisoEspecialPage"));
 const EmbedAvisosCortoPlazoPage = lazy(() => import("./pages/EmbedAvisosCortoPlazoPage"));
@@ -95,6 +97,7 @@ export default function App() {
             }
           />
           <Route path="/panel/alertas-meteorologicas" element={<RutaProtegida><AlertasMeteorologicasPage /></RutaProtegida>} />
+          <Route path="/panel/alertas-temperaturas-extremas" element={<RutaProtegida><TemperaturasExtremasPage /></RutaProtegida>} />
           <Route path="/panel/avisos-corto-plazo" element={<RutaProtegida><AvisosCortoPlazoPage /></RutaProtegida>} />
           <Route path="/panel/aviso-especial" element={<RutaProtegida><AvisoEspecialPage /></RutaProtegida>} />
           <Route path="/panel/inundaciones" element={<RutaProtegida modulo="inundaciones"><InundacionesPage /></RutaProtegida>} />
@@ -110,6 +113,7 @@ export default function App() {
           <Route path="/embed" element={<EmbedPage />} />
           <Route path="/embed/riesgo-incendios" element={<EmbedRiesgoPage />} />
           <Route path="/embed/alertas-meteorologicas" element={<EmbedAlertasMeteorologicasPage />} />
+          <Route path="/embed/alertas-temperaturas-extremas" element={<EmbedTemperaturasExtremasPage />} />
           <Route path="/embed/pronostico-3-dias" element={<EmbedPronosticoExtendidoPage />} />
           <Route path="/embed/avisos-corto-plazo" element={<EmbedAvisosCortoPlazoPage />} />
           <Route path="/embed/historico" element={<EmbedHistoricoPage />} />

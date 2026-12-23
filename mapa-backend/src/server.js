@@ -69,6 +69,7 @@ app.use("/api", pronosticoRouter);
 app.use("/api", incendiosRouter);
 app.use("/api", riesgoIncendiosRouter);
 app.use("/api", alertasMeteorologicasRouter);
+app.use("/api", require("./routes/temperaturasExtremas"));
 app.use("/api", avisosCortoPlazoRouter);
 app.use("/api", require("./routes/avisosEspeciales"));
 app.use("/api", require("./routes/placasPrecipitaciones"));
