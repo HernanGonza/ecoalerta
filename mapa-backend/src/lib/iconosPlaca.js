@@ -176,6 +176,27 @@ const ICONOS_EXTRA = {
     }
     c.beginPath(); c.arc(50, 50, 5, 0, Math.PI * 2); c.fill();
   },
+  // Niño: cabeza, cuerpo con brazos abiertos y piernas (más bajo y de cabeza grande, para que se lea como chico).
+  nino(c) {
+    c.beginPath(); c.arc(50, 24, 14, 0, Math.PI * 2); c.fill();
+    c.lineWidth = 9;
+    c.beginPath(); c.moveTo(50, 44); c.lineTo(50, 70); c.stroke();
+    c.lineWidth = 7;
+    c.beginPath(); c.moveTo(28, 56); c.lineTo(50, 48); c.lineTo(72, 56); c.stroke();
+    c.beginPath(); c.moveTo(50, 70); c.lineTo(38, 94); c.moveTo(50, 70); c.lineTo(62, 94); c.stroke();
+  },
+  // Persona mayor: encorvada, con bastón.
+  mayor(c) {
+    c.beginPath(); c.arc(42, 14, 11, 0, Math.PI * 2); c.fill();
+    c.lineWidth = 9;
+    c.beginPath(); c.moveTo(44, 30); c.quadraticCurveTo(50, 48, 46, 66); c.stroke();
+    c.lineWidth = 7;
+    c.beginPath(); c.moveTo(46, 66); c.lineTo(36, 94); c.moveTo(46, 66); c.lineTo(56, 94); c.stroke();
+    c.beginPath(); c.moveTo(48, 40); c.lineTo(66, 54); c.stroke();
+    // Bastón con la empuñadura curva.
+    c.lineWidth = 6;
+    c.beginPath(); c.moveTo(70, 94); c.lineTo(70, 52); c.arc(76, 52, 6, Math.PI, Math.PI * 2); c.stroke();
+  },
 };
 
 function dibujarIcono(ctx, nombre, x, y, tamano, color = "#fff") {

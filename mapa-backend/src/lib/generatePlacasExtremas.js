@@ -26,6 +26,8 @@ const FONDOS_MAPA_RESPALDO = { feed: 'fondo historias.png', historias: 'fondo hi
 const TIPO = Object.fromEntries(tipos.map((t) => [t.id, t]));
 const COLOR = base.COLOR;
 const ICONOS_TIPO = { calor: 'sol', frio: 'copo' };
+// Grupos de riesgo que se pueden sumar a la placa del mapa (en calor y en frío): id → ícono y nombre.
+const GRUPOS = { ninos: { icono: 'nino', nombre: 'Niños y niñas' }, mayores: { icono: 'mayor', nombre: 'Personas mayores' } };
 
 /** Recomendaciones con las que arranca cada tipo (el panel las deja editar). Íconos de los dibujados. */
 const RECOMENDACIONES_PREDETERMINADAS = {
@@ -52,6 +54,7 @@ function errorDePlaca({ alerta, tipo, nivel, datos } = {}) {
 
 function errorDePlacaMapa(d) {
   if (!d || typeof d !== 'object') return 'Faltan los datos de la placa.';
+  if (d.grupos != null && (!Array.isArray(d.grupos) || new Set(d.grupos).size !== d.grupos.length || d.grupos.some((g) => !GRUPOS[g]))) return 'Los grupos de riesgo elegidos no son válidos.';
   return errorDeZonas(d.zonas) || errorDeTamanoPeriodo(d.tamanoPeriodo === undefined ? TAMANO_PERIODO_PREDETERMINADO : d.tamanoPeriodo)
     || (typeof d.periodo !== 'string' || !d.periodo.trim() || d.periodo.length > MAX_PERIODO ? 'Revisá el período.' : null);
 }
@@ -62,7 +65,7 @@ function normalizarPlaca({ alerta, tipo, nivel, datos }) {
   const zonas = datos.zonas.map((z) => ({ id: String(z.id), categoria: z.categoria }));
   // El nivel de la placa (el color de su tarjeta): el más alto de los departamentos.
   const nivelMax = zonas.map((z) => z.categoria).reduce((a, b) => (ORDEN[b] || 0) > (ORDEN[a] || 0) ? b : a, 'Verde');
-  return { tipo: 'mapa', nivel: nivelMax, datos: { zonas, periodo: datos.periodo, tamanoPeriodo: datos.tamanoPeriodo === undefined ? TAMANO_PERIODO_PREDETERMINADO : datos.tamanoPeriodo } };
+  return { tipo: 'mapa', nivel: nivelMax, datos: { zonas, grupos: Object.keys(GRUPOS).filter((g) => (datos.grupos || []).includes(g)), periodo: datos.periodo, tamanoPeriodo: datos.tamanoPeriodo === undefined ? TAMANO_PERIODO_PREDETERMINADO : datos.tamanoPeriodo } };
 }
 
 /** Título y filas de cada tipo de placa de texto (misma estructura que generatePlacasAlerta.contenido). */
@@ -200,7 +203,7 @@ function dibujarCajaNiveles(ctx, { x, y, w, fuente }) {
 }
 
 async function generarMapa({ alerta, datos: d }, tamano) {
-  const { zonas, periodo, tamanoPeriodo = TAMANO_PERIODO_PREDETERMINADO } = d;
+  const { zonas, periodo, grupos = [], tamanoPeriodo = TAMANO_PERIODO_PREDETERMINADO } = d;
   const layout = LAYOUTS_MAPA[tamano];
   const img = await fondo(alerta, `mapa-${tamano}.png`, path.join(PLACAS_DIR, FONDOS_MAPA_RESPALDO[tamano]));
   const canvas = createCanvas(img.width, img.height), ctx = canvas.getContext('2d');
@@ -242,8 +245,22 @@ async function generarMapa({ alerta, datos: d }, tamano) {
       ctx.fillStyle = colorDe.get(ic.categoria); ctx.fillRect(tx, uy, mitad, uh);
       ctx.fillStyle = colorDe.get(ic.categoria2); ctx.fillRect(tx + mitad, uy, tw - mitad, uh);
     } else { ctx.fillStyle = colorDe.get(ic.categoria); ctx.fillRect(tx, uy, tw, uh); }
+    // Grupos de riesgo (opcionales): una fila más chica debajo de cada uno, con el mismo subrayado.
+    const gi = Math.round(f.iw * 0.68), paso = Math.round(gi * 1.2), gf = Math.round(f.fontSize * 0.78);
+    grupos.forEach((id, i) => {
+      const gy = f.y + f.iw + 40 + i * paso, g = GRUPOS[id];
+      dibujarIcono(ctx, g.icono, f.x + Math.round((f.iw - gi) / 2), gy, gi, '#fff');
+      const gx = f.x + f.iw + f.gap, gb = gy + gi / 2 + Math.round(gf * 0.34);
+      ctx.font = `bold ${gf}px ${OAK_SANS}`; ctx.fillStyle = '#fff'; ctx.fillText(g.nombre, gx, gb);
+      const gw = ctx.measureText(g.nombre).width, guy = gb + Math.round(gf * 0.3), guh = Math.max(4, Math.round(gf * 0.18));
+      if (ic.categoria2) {
+        const mitad = Math.round(gw / 2);
+        ctx.fillStyle = colorDe.get(ic.categoria); ctx.fillRect(gx, guy, mitad, guh);
+        ctx.fillStyle = colorDe.get(ic.categoria2); ctx.fillRect(gx + mitad, guy, gw - mitad, guh);
+      } else { ctx.fillStyle = colorDe.get(ic.categoria); ctx.fillRect(gx, guy, gw, guh); }
+    });
   }
   return canvas.toBuffer('image/png');
 }
 
-module.exports = { generatePlaca, generarAmbos, errorDePlaca, normalizarPlaca, RECOMENDACIONES_PREDETERMINADAS, ICONOS: base.ICONOS, LIMITES: base.LIMITES, TIPOS: [...base.TIPOS, 'mapa'], TAMANOS };
+module.exports = { generatePlaca, generarAmbos, errorDePlaca, normalizarPlaca, RECOMENDACIONES_PREDETERMINADAS, ICONOS: base.ICONOS, LIMITES: base.LIMITES, TIPOS: [...base.TIPOS, 'mapa'], TAMANOS, GRUPOS };

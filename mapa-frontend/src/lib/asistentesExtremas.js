@@ -65,9 +65,12 @@ export function editarMapaExtremas({ catalogo, zonas, tipo = null, elegirTipo = 
 function crearPlacaMapaExtremas({ catalogo, tipo, inicial, vistaPrevia, guardar }) {
   const rango = catalogo.tamanoPeriodo || { min: 30, max: 100, predeterminado: 64 };
   const maxPeriodo = catalogo.maxPeriodo ?? 600;
-  const cuerpo = (s) => ({ zonas: s.zonas, periodo: s.periodo, tamanoPeriodo: s.tamanoPeriodo });
+  const cuerpo = (s) => ({ zonas: s.zonas, grupos: s.grupos || [], periodo: s.periodo, tamanoPeriodo: s.tamanoPeriodo });
   const pasos = [
     pasoNiveles({ catalogo, idComoTexto: true, permitirVacio: false, etiqueta: etiquetaNivel, ayuda: "El nivel de alerta de cada departamento en la placa." }),
+    { pregunta: "¿Mostramos los grupos de riesgo?", ayuda: "Opcional, en calor y en frío: suma a la placa el muñequito de cada grupo, debajo del sol o del copo de nieve.",
+      html: (s) => opciones({ nombre: "grupos", items: [{ valor: "ninos", titulo: "Niños y niñas", marcada: (s.grupos || []).includes("ninos") }, { valor: "mayores", titulo: "Personas mayores", marcada: (s.grupos || []).includes("mayores") }] }),
+      leer: (popup) => ({ grupos: leerOpciones(popup, "grupos") }) },
     { pregunta: "¿Qué período cubre?", ayuda: "Por ejemplo: «Desde el lunes 23 hasta el miércoles 25». La letra se achica sola si el texto es largo.",
       html: (s) => `<textarea class="paso-texto" id="paso-periodo" maxlength="${maxPeriodo}" rows="4" data-foco>${esc(s.periodo)}</textarea>`,
       leer: (popup) => ({ periodo: popup.querySelector("#paso-periodo").value }),
@@ -94,8 +97,8 @@ export function placaMapaExtremasPorPasos({ pub, catalogo, placa: editada = null
     const z = (pub.zonasBase || pub.zonas)?.find((x) => String(x.id) === String(d.id));
     return { id: String(d.id), categoria: !z || z.categoria === "Gris" ? "Verde" : z.categoria };
   });
-  const inicial = editada ? { zonas: editada.datos.zonas, periodo: editada.datos.periodo, tamanoPeriodo: editada.datos.tamanoPeriodo ?? (catalogo.tamanoPeriodo?.predeterminado || 64) }
-    : { zonas, periodo: pub.periodo || "Próximas 24 horas", tamanoPeriodo: catalogo.tamanoPeriodo?.predeterminado || 64 };
+  const inicial = editada ? { zonas: editada.datos.zonas, grupos: editada.datos.grupos || [], periodo: editada.datos.periodo, tamanoPeriodo: editada.datos.tamanoPeriodo ?? (catalogo.tamanoPeriodo?.predeterminado || 64) }
+    : { zonas, grupos: [], periodo: pub.periodo || "Próximas 24 horas", tamanoPeriodo: catalogo.tamanoPeriodo?.predeterminado || 64 };
   return crearPlacaMapaExtremas({
     catalogo, tipo: pub.tipo, inicial,
     vistaPrevia: (c) => pub._api.generarPlacaAlerta(pub.id, { tipo: "mapa", datos: c, vistaPrevia: true }),

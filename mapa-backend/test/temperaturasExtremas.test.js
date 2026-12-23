@@ -40,3 +40,16 @@ test('las recomendaciones de cada tipo son válidas', () => {
     assert.equal(g.errorDePlaca({ alerta: a, tipo: 'recomendaciones', nivel: 'Amarillo', datos: { fenomeno: 'calor extremo', items: g.RECOMENDACIONES_PREDETERMINADAS[a] } }), null);
   }
 });
+
+test('la placa del mapa admite niños y personas mayores (opcionales, sin repetir)', async () => {
+  const z = zonas((i) => (i === 0 ? 'Rojo' : 'Verde'));
+  const datos = (grupos) => ({ zonas: z, periodo: 'Hasta el jueves', grupos });
+  assert.equal(g.errorDePlaca({ alerta: 'calor', tipo: 'mapa', nivel: 'Rojo', datos: datos(['ninos', 'mayores']) }), null);
+  assert.equal(g.errorDePlaca({ alerta: 'frio', tipo: 'mapa', nivel: 'Rojo', datos: { zonas: z, periodo: 'x' } }), null);
+  assert.ok(g.errorDePlaca({ alerta: 'calor', tipo: 'mapa', nivel: 'Rojo', datos: datos(['perros']) }));
+  assert.ok(g.errorDePlaca({ alerta: 'calor', tipo: 'mapa', nivel: 'Rojo', datos: datos(['ninos', 'ninos']) }));
+  const placa = g.normalizarPlaca({ alerta: 'calor', tipo: 'mapa', datos: datos(['mayores', 'ninos']) });
+  assert.deepEqual(placa.datos.grupos, ['ninos', 'mayores']);
+  const { feedPng } = await g.generarAmbos({ alerta: 'calor', ...placa });
+  assert.ok(feedPng.length > 1000);
+});
