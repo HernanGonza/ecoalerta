@@ -181,23 +181,20 @@ function dibujarCajaNiveles(ctx, { x, y, w, fuente }) {
     const c = categorias.find((k) => k.nombre === n);
     ctx.font = `bold ${fuente}px ${OAK_SANS}`;
     const tit = ajustar(ctx, c.titulo, anchoTexto);
-    ctx.font = `${Math.round(fuente * 0.92)}px ${OAK_SANS}`;
-    return { c, tit, lin: ajustar(ctx, c.texto, anchoTexto) };
+    return { c, tit };
   });
   const tituloH = Math.round(fuente * 1.9), aire = Math.round(fuente * 0.7);
-  const alto = pad + tituloH + filas.reduce((s, f) => s + (f.tit.length + f.lin.length) * lh + aire, 0) - aire + pad;
+  const alto = pad + tituloH + filas.reduce((s, f) => s + f.tit.length * lh + aire, 0) - aire + pad;
   ctx.fillStyle = 'rgba(255,255,255,.14)'; pill(ctx, x, y, w, alto, Math.round(fuente * 1.6)); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.font = `bold ${Math.round(fuente * 1.25)}px ${OAK_SANS}`;
   ctx.fillText('NIVEL DE ALERTA', x + pad, y + pad + Math.round(fuente * 1.1));
   let yy = y + pad + tituloH;
-  for (const { c, tit, lin } of filas) {
+  for (const { c, tit } of filas) {
     ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(x + pad + punto, yy + Math.round(fuente * 0.55), punto, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = `bold ${fuente}px ${OAK_SANS}`;
     tit.forEach((l, i) => ctx.fillText(l, x + pad + sangria, yy + fuente + i * lh));
-    ctx.font = `${Math.round(fuente * 0.92)}px ${OAK_SANS}`;
-    lin.forEach((l, i) => ctx.fillText(l, x + pad + sangria, yy + fuente + (tit.length + i) * lh));
-    yy += (tit.length + lin.length) * lh + aire;
+    yy += tit.length * lh + aire;
   }
   return y + alto;
 }
@@ -211,7 +208,7 @@ async function generarMapa({ alerta, datos: d }, tamano) {
   const colorDe = new Map(categorias.map((c) => [c.nombre, c.color]));
   await dibujarMapaEnRecuadro(ctx, new Map(zonas.map((z) => [String(z.id), colorDe.get(z.categoria)])), layout.mapa);
 
-  // Caja «NIVEL DE ALERTA»: cada nivel con su título y la descripción del SMN (el alto sale del texto).
+  // Caja «NIVEL DE ALERTA»: cada nivel con su título en negrita (la descripción va en el texto que acompaña la publicación).
   const cajaBottom = dibujarCajaNiveles(ctx, layout.niveles);
 
   // Período: pill blanca con ajuste automático (como en la placa de las meteorológicas).
