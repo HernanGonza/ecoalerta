@@ -24,11 +24,13 @@ router.post("/avisos-especiales/generar", requireAuth, upload.single("imagen"), 
   const colorTitulo = req.body?.colorTitulo || null, colorTexto = req.body?.colorTexto || null, colorEmision = req.body?.colorEmision || null;
   // Fondo: "rayos" (o vacío) o el número de una foto de las placas del pronóstico. La captura es opcional.
   const fondo = req.body?.fondo || null;
-  const error = errorDeAvisoEspecial({ texto, emitidoEn, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo });
+  // Ícono de la fila del texto (el fenómeno): uno de los de las alertas; sin elegir, el de tormentas.
+  const icono = req.body?.icono || null;
+  const error = errorDeAvisoEspecial({ texto, emitidoEn, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo, icono });
   if (error) return res.status(400).json({ error });
   try {
     await pendientes.resolver(req, res, {
-      generar: () => generarAvisoEspecialAmbos({ texto, emitidoEn, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo, imagen: req.file?.buffer || null }),
+      generar: () => generarAvisoEspecialAmbos({ texto, emitidoEn, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo, icono, imagen: req.file?.buffer || null }),
       guardar: (pngs) => avisos.crear({ texto, emitidoEn, titulo, subtitulo, nivel: colorTitulo, usuarioId: req.usuario.usuarioId, ...pngs }),
     });
   } catch (e) {

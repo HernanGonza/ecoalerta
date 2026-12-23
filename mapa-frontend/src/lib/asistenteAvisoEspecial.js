@@ -23,12 +23,21 @@ export function valorLocal(d) {
 }
 export const TITULO = "Aviso especial";
 const MAX_TITULO = 40;
+// Íconos de la fila del texto: los de los fenómenos de las alertas (igual que en el backend: ICONOS_AVISO). Las imágenes son las del mapa.
+const ICONOS = [["tormentas", "Tormentas"], ["tormentas-severas", "Tormentas severas"], ["lluvias-intensas", "Lluvias intensas"], ["vientos-fuertes", "Vientos fuertes"], ["granizo", "Granizo"], ["inundacion", "Inundación"], ["calor", "Calor extremo"], ["frio", "Frío extremo"]];
+const pasoIcono = {
+  pregunta: "¿Qué ícono lleva el texto?", ayuda: "Es el que va al lado del aviso que escribiste: elegí el fenómeno.",
+  html: (s) => opciones({ nombre: "icono", tipo: "radio", items: ICONOS.map(([valor, titulo]) => ({ valor, titulo, img: `/iconos/alertas/${valor}.png`, marcada: (s.icono || "tormentas") === valor })) }),
+  // Las imágenes son tiras de 2250×324 con el ícono a la izquierda: se recortan (y se oscurecen) con la clase de la leyenda del mapa.
+  alMostrar: (popup) => popup.querySelectorAll(".paso-opcion__caja img").forEach((img) => { const w = document.createElement("span"); w.className = "weather-legend__icon"; img.replaceWith(w); w.append(img); }),
+  leer: (popup) => ({ icono: leerOpciones(popup, "icono")[0] || "tormentas" }),
+};
 // Los colores de letra que corresponden (los de las alertas, más el verde) y el blanco.
 const COLORES = ["Amarillo", "Naranja", "Rojo", "Verde", "Blanco"];
 const HEX_COLOR = { Amarillo: "#FDE743", Naranja: "#F9881F", Rojo: "#F3162C", Verde: "#22C382", Blanco: "#FFFFFF" };
-const valoresDe = (s) => ({ titulo: s.titulo, subtitulo: s.subtitulo, colorTitulo: s.colorTitulo, colorTexto: s.colorTexto, colorEmision: s.colorEmision, texto: s.texto, emitidoEn: s.emitidoEn, fondo: s.fondo, imagen: s.imagen });
+const valoresDe = (s) => ({ titulo: s.titulo, subtitulo: s.subtitulo, colorTitulo: s.colorTitulo, colorTexto: s.colorTexto, colorEmision: s.colorEmision, texto: s.texto, emitidoEn: s.emitidoEn, fondo: s.fondo, icono: s.icono, imagen: s.imagen });
 // El File no se puede serializar: para saber si cambió alcanza con nombre + tamaño + fecha.
-const claveDe = (s) => JSON.stringify([s.titulo, s.subtitulo, s.colorTitulo, s.colorTexto, s.colorEmision, s.texto, s.emitidoEn, s.fondo, s.imagen && [s.imagen.name, s.imagen.size, s.imagen.lastModified]]);
+const claveDe = (s) => JSON.stringify([s.titulo, s.subtitulo, s.colorTitulo, s.colorTexto, s.colorEmision, s.texto, s.emitidoEn, s.fondo, s.icono, s.imagen && [s.imagen.name, s.imagen.size, s.imagen.lastModified]]);
 
 // Los fondos: los rayos de siempre y las 33 fotos de las placas del pronóstico, agrupadas por condición (como vienen numeradas).
 const GRUPOS_FOTOS = [["tormenta", "Tormenta", 1, 5], ["lluvia", "Lluvia", 6, 11], ["algo-nublado", "Algo nublado", 12, 17], ["parcialmente-nublado", "Parcialmente nublado", 18, 22], ["nublado", "Nublado", 23, 27], ["despejado", "Despejado", 28, 33]];
@@ -106,11 +115,12 @@ export function crearAvisoEspecialPorPasos({ inicial = {}, vistaPrevia, guardar 
       leer: (popup) => ({ titulo: popup.querySelector("#paso-titulo").value.trim(), subtitulo: popup.querySelector("#paso-subtitulo").value.trim() }),
       validar: (s) => (s.titulo ? null : "Escribí la primera línea del título.") },
     pasoColor({ clave: "colorTitulo", pregunta: "¿De qué color es el título?", ayuda: "Pinta las dos líneas del título. La raya de abajo y los íconos quedan blancos." }),
-    { pregunta: "Escribí el aviso", ayuda: `Texto libre, hasta ${MAX_TEXTO} caracteres: va con la nube de tormenta al lado. La letra se ajusta sola: cuanto más corto, más grande se lee.`,
+    { pregunta: "Escribí el aviso", ayuda: `Texto libre, hasta ${MAX_TEXTO} caracteres: va con el ícono que elijas al lado. La letra se ajusta sola: cuanto más corto, más grande se lee.`,
       html: (s) => `<textarea class="paso-texto" id="paso-texto" maxlength="${MAX_TEXTO}" rows="6" placeholder="Ej.: Se están formando tormentas fuertes en Paraguay que avanzan en dirección a Misiones…" data-foco>${esc(s.texto)}</textarea><p class="paso-contador-texto" id="paso-texto-contador"></p>`,
       alMostrar: (popup) => { const a = popup.querySelector("#paso-texto"), c = popup.querySelector("#paso-texto-contador"); const act = () => { c.textContent = `${a.value.length}/${MAX_TEXTO} caracteres`; }; a.addEventListener("input", act); act(); },
       leer: (popup) => ({ texto: popup.querySelector("#paso-texto").value }),
       validar: (s) => (s.texto.trim() ? null : "Escribí el texto del aviso.") },
+    pasoIcono,
     pasoColor({ clave: "colorTexto", pregunta: "¿De qué color es el texto?", ayuda: "Es el color del aviso que escribiste." }),
     { pregunta: "¿Cuándo se emite?", ayuda: "Sale con el reloj al lado: «Aviso emitido el DD/MM/AAAA a las HH:MMhs.».",
       html: (s) => `<label class="paso-etiqueta">Fecha y hora de emisión<input type="datetime-local" class="paso-input" id="paso-emitido" value="${esc(s.emitidoEn)}" data-foco></label>
@@ -130,5 +140,5 @@ export function crearAvisoEspecialPorPasos({ inicial = {}, vistaPrevia, guardar 
       html: `${htmlPlacaLista(placa)}<p>Quedó guardada. Para redes, usá «Publicar en redes» en la vista de la placa.</p>` };
   };
 
-  return asistente({ pasos, enviar, textoEnviar: "Confirmar y generar", estado: { titulo: TITULO, subtitulo: "", colorTitulo: "Blanco", colorTexto: "Blanco", colorEmision: "Blanco", texto: "", emitidoEn: valorLocal(new Date()), imagen: null, fondo: "rayos", ...inicial, pestanaFondo: GRUPO_DE(Number(inicial.fondo)) || "rayos" }, ancho: 760 });
+  return asistente({ pasos, enviar, textoEnviar: "Confirmar y generar", estado: { titulo: TITULO, subtitulo: "", colorTitulo: "Blanco", colorTexto: "Blanco", colorEmision: "Blanco", texto: "", emitidoEn: valorLocal(new Date()), imagen: null, fondo: "rayos", icono: "tormentas", ...inicial, pestanaFondo: GRUPO_DE(Number(inicial.fondo)) || "rayos" }, ancho: 760 });
 }

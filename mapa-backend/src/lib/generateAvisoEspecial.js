@@ -17,6 +17,7 @@ const { createCanvas, loadImage } = require('canvas');
  * de las 33 fotos de las placas del pronóstico (con un degradé oscuro para que se lea).
  */
 const path = require('path');
+const { PLACAS_DIR } = require('./misionesVectorMap');
 const { FONDOS, FONDOS_DIR, TAMANOS: TAMANOS_FOTO, FOTO } = require('./generatePronosticoFoto');
 const { dibujarTitulo, planearFilas, dibujarFilas, loadFondos: fondosAlertas, LAYOUTS, COLOR } = require('./generatePlacasAlerta');
 
@@ -24,6 +25,37 @@ const TITULO = 'AVISO ESPECIAL';
 const TAMANOS = ['feed', 'historias'];
 const MAX_TEXTO = 500, MAX_TITULO = 40;
 const COLORES = ['Amarillo', 'Naranja', 'Rojo', 'Verde', 'Blanco'];
+// Ícono de la fila del texto (el fenómeno del aviso): los mismos de las alertas. `sprite`: ícono diseñado de las alertas
+// meteorológicas (data/alertas/placas-2025/iconos); `canvas`: ícono dibujado (ver iconosPlaca.js). Predeterminado: tormentas.
+const ICONOS_AVISO = [
+  { id: 'tormentas', nombre: 'Tormentas', canvas: 'tormenta' }, { id: 'tormentas-severas', nombre: 'Tormentas severas', sprite: true },
+  { id: 'lluvias-intensas', nombre: 'Lluvias intensas', sprite: true }, { id: 'vientos-fuertes', nombre: 'Vientos fuertes', sprite: true },
+  { id: 'granizo', nombre: 'Granizo', sprite: true }, { id: 'inundacion', nombre: 'Inundación', sprite: true },
+  { id: 'calor', nombre: 'Calor extremo', canvas: 'sol' }, { id: 'frio', nombre: 'Frío extremo', canvas: 'copo' },
+];
+const ICONO_PREDETERMINADO = 'tormentas';
+const spritesCache = new Map();
+/** Fila del texto con el ícono elegido: { icono } (dibujado) o { imagen } (PNG de 350×324 recortado del sprite de las alertas). */
+async function filaIcono(id) {
+  const i = ICONOS_AVISO.find((x) => x.id === (id || ICONO_PREDETERMINADO));
+  if (i.canvas) return { icono: i.canvas };
+  if (!spritesCache.has(i.id)) {
+    spritesCache.set(i.id, (async () => {
+      const img = await loadImage(path.join(PLACAS_DIR, 'iconos', `${i.id}.png`));
+      // Se recorta al dibujo (el sprite trae márgenes) y se centra en un cuadrado, para que se vea del tamaño de los demás íconos.
+      const src = createCanvas(350, 324), sc = src.getContext('2d');
+      sc.drawImage(img, 0, 0, 350, 324, 0, 0, 350, 324);
+      const px = sc.getImageData(0, 0, 350, 324).data;
+      let x0 = 350, y0 = 324, x1 = 0, y1 = 0;
+      for (let y = 0; y < 324; y++) for (let x = 0; x < 350; x++) if (px[(y * 350 + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const lado = Math.max(x1 - x0, y1 - y0) + 1, c = createCanvas(lado, lado);
+      c.getContext('2d').drawImage(src, x0, y0, x1 - x0 + 1, y1 - y0 + 1, Math.round((lado - (x1 - x0 + 1)) / 2), Math.round((lado - (y1 - y0 + 1)) / 2), x1 - x0 + 1, y1 - y0 + 1);
+      return c.toBuffer('image/png');
+    })().catch((e) => { spritesCache.delete(i.id); throw e; }));
+  }
+  return { imagen: await spritesCache.get(i.id) };
+}
+
 const hexDe = (c) => (c === 'Blanco' || !c ? '#fff' : COLOR[c]);
 
 // Caja máxima de la captura (sin el marco); se ajusta sin recortar y se achica si el texto no entra.
@@ -46,7 +78,8 @@ function lineaEmision(emitidoEn) {
   return `Aviso emitido el ${d}/${m}/${a} a las ${hh}:${mm}hs.`;
 }
 
-function errorDeAvisoEspecial({ texto, emitidoEn, titulo = TITULO, subtitulo = '', colorTitulo = null, colorTexto = null, colorEmision = null, fondo = null }) {
+function errorDeAvisoEspecial({ texto, emitidoEn, titulo = TITULO, subtitulo = '', colorTitulo = null, colorTexto = null, colorEmision = null, fondo = null, icono = null }) {
+  if (icono != null && icono !== '' && !ICONOS_AVISO.some((i) => i.id === icono)) return 'Elegí un ícono de la lista.';
   if (typeof texto !== 'string' || !texto.trim() || texto.length > MAX_TEXTO) return `Escribí el aviso (hasta ${MAX_TEXTO} caracteres).`;
   const f = typeof emitidoEn === 'string' && RE_EMITIDO.exec(emitidoEn);
   if (!f || Number.isNaN(Date.parse(`${emitidoEn}:00-03:00`)) || +f[2] < 1 || +f[2] > 12 || +f[3] < 1 || +f[3] > 31 || +f[4] > 23 || +f[5] > 59) return 'Elegí la fecha y hora de emisión.';
@@ -128,8 +161,8 @@ function prepararCaptura(img, w, h) {
  * Genera la placa en un formato. `imagen`: Buffer (PNG/JPEG) o una imagen ya cargada
  * con loadImage (para no decodificarla dos veces al generar feed + historias).
  */
-async function generateAvisoEspecial({ texto, emitidoEn, imagen = null, titulo = TITULO, subtitulo = '', colorTitulo = null, colorTexto = null, colorEmision = null, fondo = null, tamano = 'feed' }) {
-  const error = errorDeAvisoEspecial({ texto, emitidoEn, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo }) || (TAMANOS.includes(tamano) ? null : 'Tamaño inválido.');
+async function generateAvisoEspecial({ texto, emitidoEn, imagen = null, titulo = TITULO, subtitulo = '', colorTitulo = null, colorTexto = null, colorEmision = null, fondo = null, icono = null, tamano = 'feed' }) {
+  const error = errorDeAvisoEspecial({ texto, emitidoEn, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo, icono }) || (TAMANOS.includes(tamano) ? null : 'Tamaño inválido.');
   if (error) throw Object.assign(new Error(error), { status: 400 });
   const img = Buffer.isBuffer(imagen) ? await cargarCaptura(imagen) : imagen;
   let L = LAYOUTS[tamano], canvas, ctx, W;
@@ -164,7 +197,7 @@ async function generateAvisoEspecial({ texto, emitidoEn, imagen = null, titulo =
   // 2) Reparto: la captura lo más grande posible; si el texto no entra con letra cómoda, se
   // achica la captura de a pasos antes de achicar más la letra.
   const filas = [
-    { icono: 'tormenta', texto: texto.trim(), colorTexto: hexDe(colorTexto) },
+    { ...(await filaIcono(icono)), texto: texto.trim(), colorTexto: hexDe(colorTexto) },
     { icono: 'reloj', texto: lineaEmision(emitidoEn), colorTexto: hexDe(colorEmision) },
   ];
   let elegido = null;
@@ -219,10 +252,10 @@ async function cargarCaptura(buffer) {
 }
 
 /** Feed + historias de una sola vez (la captura se decodifica una vez). */
-async function generarAvisoEspecialAmbos({ texto, emitidoEn, imagen = null, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo = null }) {
+async function generarAvisoEspecialAmbos({ texto, emitidoEn, imagen = null, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo = null, icono = null }) {
   const img = imagen ? await cargarCaptura(imagen) : null;
-  const [feedPng, historiasPng] = await Promise.all(TAMANOS.map((tamano) => generateAvisoEspecial({ texto, emitidoEn, imagen: img, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo, tamano })));
+  const [feedPng, historiasPng] = await Promise.all(TAMANOS.map((tamano) => generateAvisoEspecial({ texto, emitidoEn, imagen: img, titulo, subtitulo, colorTitulo, colorTexto, colorEmision, fondo, icono, tamano })));
   return { feedPng, historiasPng };
 }
 
-module.exports = { loadFondos, generateAvisoEspecial, generarAvisoEspecialAmbos, errorDeAvisoEspecial, lineaEmision, contener, TITULO, MAX_TEXTO, MAX_TITULO, TAMANOS };
+module.exports = { ICONOS_AVISO, loadFondos, generateAvisoEspecial, generarAvisoEspecialAmbos, errorDeAvisoEspecial, lineaEmision, contener, TITULO, MAX_TEXTO, MAX_TITULO, TAMANOS };

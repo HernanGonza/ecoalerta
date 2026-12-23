@@ -24,7 +24,7 @@ export default function AvisoEspecialPage() {
 
   // Al crear otro, arranca con el texto del anterior (suelen ser avisos de seguimiento), pero
   // con la hora de ahora y sin imagen: la captura casi siempre es nueva (el fondo sí se repite).
-  const crear = () => crearAvisoEspecialPorPasos({ inicial: ultimo ? { texto: ultimo.texto, titulo: ultimo.titulo, subtitulo: ultimo.subtitulo, colorTitulo: ultimo.colorTitulo, colorTexto: ultimo.colorTexto, colorEmision: ultimo.colorEmision, fondo: ultimo.fondo } : {}, vistaPrevia, guardar });
+  const crear = () => crearAvisoEspecialPorPasos({ inicial: ultimo ? { texto: ultimo.texto, titulo: ultimo.titulo, subtitulo: ultimo.subtitulo, colorTitulo: ultimo.colorTitulo, colorTexto: ultimo.colorTexto, colorEmision: ultimo.colorEmision, fondo: ultimo.fondo, icono: ultimo.icono } : {}, vistaPrevia, guardar });
   const epigrafe = ultimo ? `${[ultimo.titulo, ultimo.subtitulo].filter(Boolean).join(" ")}\n\n${ultimo.texto}` : "";
 
   const placa = ultimo?.placa;
