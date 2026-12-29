@@ -1,10 +1,11 @@
 /**
- * Los informes de «Previsión del tiempo» (formato 2): 5 botones, 3 plantillas. Lo que cambia entre ellas es la vigencia y qué
+ * Los informes de «Previsión del tiempo» (formato 2): 3 botones diarios (todos los días de la semana, domingo incluido) y 3 plantillas. Los 2 botones del
+ * domingo (do1 y do2) están DESACTIVADOS (`activo: false`): no se ofrecen, pero se conservan para poder abrir, mostrar y descargar los informes que ya se hicieron. Lo que cambia entre ellas es la vigencia y qué
  * temperaturas lleva el primer día; los días 2 y 3 son siempre mínimas y máximas.
  *
- *   A  · 1° informe lunes a sábado (12 h, vigencia hasta las 18 h): día 1 = lo que resta del día → máximas y nocturnas, sin presión.
- *   B  · 2° informe lunes a sábado (18 h, hasta las 23:59) = 1° del domingo: día 1 = sólo nocturnas.
- *   C  · 3° informe lunes a sábado (00 h, vigencia sugerida hasta las 24 h) = 2° del domingo: tres días completos, mínimas y máximas; el día 1 suma también
+ *   A  · 1° informe diario (12 h, vigencia hasta las 18 h): día 1 = lo que resta del día → máximas y nocturnas, sin presión.
+ *   B  · 2° informe diario (18 h, hasta las 23:59) = 1° del domingo (desactivado): día 1 = sólo nocturnas.
+ *   C  · 3° informe diario (00 h, vigencia sugerida hasta las 24 h) = 2° del domingo (desactivado): tres días completos, mínimas y máximas; el día 1 suma también
  *        las nocturnas (la temperatura de esa noche, como en el 1° y 2° informe).
  *
  * El borrador es autodescriptivo (cada día lleva sus `temps` y si lleva `presion`), así el PDF y las validaciones no necesitan
@@ -26,12 +27,14 @@ export const PLANTILLAS = {
   C: { vigenciaHasta: "24:00", sigueDia: true, dias: [{ temps: ["tmin", "tmax", "tnoct"], presion: true }, MIN_MAX, MIN_MAX] },
 };
 export const BOTONES = [
-  { id: "ls1", grupo: "Lunes a sábado", nombre: "1° informe", salida: "12:00", plantilla: "A", domingo: false, resumen: "Sale a las 12 h · vigencia manual · hoy: máximas y nocturnas" },
-  { id: "ls2", grupo: "Lunes a sábado", nombre: "2° informe", salida: "18:00", plantilla: "B", domingo: false, resumen: "Sale a las 18 h · vigencia manual · hoy: sólo nocturnas" },
-  { id: "ls3", grupo: "Lunes a sábado", nombre: "3° informe", salida: "00:00", plantilla: "C", domingo: false, resumen: "Sale a las 00 h · vigencia manual · 3 días de mínimas y máximas (hoy, además, nocturnas)" },
-  { id: "do1", grupo: "Domingo", nombre: "1° informe", salida: "18:00", plantilla: "B", domingo: true, resumen: "Sale a las 18 h · vigencia manual · hoy: sólo nocturnas" },
-  { id: "do2", grupo: "Domingo", nombre: "2° informe", salida: "00:00", plantilla: "C", domingo: true, resumen: "Sale a las 00 h (ya lunes) · vigencia manual · 3 días de mínimas y máximas (hoy, además, nocturnas)" },
+  { id: "ls1", grupo: "Informes diarios", nombre: "1° informe", salida: "12:00", plantilla: "A", domingo: false, activo: true, resumen: "Sale a las 12 h · vigencia manual · hoy: máximas y nocturnas" },
+  { id: "ls2", grupo: "Informes diarios", nombre: "2° informe", salida: "18:00", plantilla: "B", domingo: false, activo: true, resumen: "Sale a las 18 h · vigencia manual · hoy: sólo nocturnas" },
+  { id: "ls3", grupo: "Informes diarios", nombre: "3° informe", salida: "00:00", plantilla: "C", domingo: false, activo: true, resumen: "Sale a las 00 h · vigencia manual · 3 días de mínimas y máximas (hoy, además, nocturnas)" },
+  { id: "do1", grupo: "Domingo", nombre: "1° informe", salida: "18:00", plantilla: "B", domingo: true, activo: false, resumen: "Sale a las 18 h · vigencia manual · hoy: sólo nocturnas" },
+  { id: "do2", grupo: "Domingo", nombre: "2° informe", salida: "00:00", plantilla: "C", domingo: true, activo: false, resumen: "Sale a las 00 h (ya lunes) · vigencia manual · 3 días de mínimas y máximas (hoy, además, nocturnas)" },
 ];
+/** Los botones que se ofrecen al armar un informe nuevo (los del domingo están desactivados). */
+export const BOTONES_ACTIVOS = BOTONES.filter((x) => x.activo);
 export const botonDe = (id) => BOTONES.find((x) => x.id === id);
 export const nombreDeBoton = (id) => { const x = botonDe(id); return x ? `${x.nombre} · ${x.grupo.toLowerCase()}` : "Informe"; };
 
@@ -157,7 +160,6 @@ export function problemasV2(b) {
   if (x) {
     const dom = diaSemana(b.fecha) === 0;
     if (x.domingo && !dom) p.push(`El día de trabajo es ${nombreDia(b.fecha).toLowerCase()}, pero este es un informe de domingo`);
-    if (!x.domingo && dom) p.push("El día de trabajo es domingo, pero este es un informe de lunes a sábado");
   }
   if (b.vigencia?.texto !== undefined && !String(b.vigencia.texto).trim()) p.push("Falta el texto de la vigencia");
   b.dias.forEach((d, i) => {

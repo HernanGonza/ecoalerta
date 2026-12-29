@@ -86,6 +86,7 @@ app.use("/api", require("./routes/precipitaciones"));
 app.use("/api", require("./routes/ensamble"));
 app.use("/api", require("./routes/arroyos"));
 app.use("/api", require("./routes/informesPronostico"));
+app.use("/api", require("./routes/informesHistorial"));
 app.use("/api", require("./routes/informeMensual"));
 app.use("/api", require("./routes/notificaciones"));
 

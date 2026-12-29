@@ -1,4 +1,4 @@
-import { Radar, Waves, Droplets, FileText, Layers, Table, CalendarRange } from "lucide";
+import { Radar, Waves, Droplets, FileText, Layers, Table, CalendarRange, History } from "lucide";
 
 /**
  * Módulos del panel que se habilitan usuario por usuario (pantalla «Usuarios»). El superadmin los ve
@@ -13,6 +13,7 @@ export const MODULOS = [
   { id: "tabla-precipitaciones", to: "/panel/precipitaciones", icono: Table, titulo: "Monitoreo de lluvias", descripcion: "Planilla de lluvia por día y estación (reemplaza al Excel), con totales, media y anomalía; de ahí salen la tabla y el mapa de la página y los informes (placa, PDF y Excel).", enDesarrollo: false },
   { id: "ensamble", to: "/panel/ensamble", icono: Layers, titulo: "Ensamble multimodelo", descripcion: "Qué dice cada modelo numérico (ECMWF, GFS, ICON, GEM, WRF-SMN y MONAN) para cada departamento a 10 días, y cuánto discrepan.", enDesarrollo: false },
   { id: "informe-mensual", to: "/panel/informe-mensual", icono: CalendarRange, titulo: "Informes", descripcion: "Balance hidrometeorológico mensual y semanal (valores medios por estación, resumen, pronóstico trimestral y fenómeno del Niño, cargados a mano) y resumen de eventos del período, todo listo en PDF.", enDesarrollo: false },
+  { id: "historial-informes", to: "/panel/historial-informes", icono: History, titulo: "Historial de informes", descripcion: "Todos los informes meteorológicos que se hicieron (los 3 de cada día y los del domingo): tabla por día, con filtros y el informe completo al hacer clic.", enDesarrollo: false },
 ];
 
 /** Las pantallas ya terminadas llevan `enDesarrollo: false`: no figuran en «En desarrollo» ni llevan esa etiqueta. */

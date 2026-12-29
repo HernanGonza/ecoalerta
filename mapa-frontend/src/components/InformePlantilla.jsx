@@ -6,7 +6,7 @@ import { Etiqueta, Linea, Texto, Condicion } from "./InformePronostico";
 import * as api from "../api";
 import { confirmar } from "../lib/ui";
 import { disponibilidad } from "../lib/informeHorarios";
-import { borradorNuevo, BOTONES, ZONAS_ORDEN, ROTULO_TEMP, CORTO_TEMP, botonDe, nombreDeBoton, fechaDia, fechaCorta, nombreDia, problemasV2, textoRango, diaSemana, textoVigencia } from "../lib/informePlantillas";
+import { borradorNuevo, BOTONES_ACTIVOS, ZONAS_ORDEN, ROTULO_TEMP, CORTO_TEMP, botonDe, nombreDeBoton, fechaDia, fechaCorta, nombreDia, problemasV2, textoRango, diaSemana, textoVigencia } from "../lib/informePlantillas";
 import "../pages/ensamble.css"; // el cajón lateral (.ens-cajon) y los pasos son los mismos del resto de los informes
 
 /**
@@ -20,7 +20,7 @@ const Rango = ({ texto, r, base, set, unidad, hasta = true }) => <div className=
 </div>;
 
 function Elegir({ alElegir }) {
-  const grupos = [...new Set(BOTONES.map((x) => x.grupo))];
+  const grupos = [...new Set(BOTONES_ACTIVOS.map((x) => x.grupo))];
   // Cada informe se habilita a su hora (hora de Argentina): se vuelve a mirar cada 30 s para que se active solo, sin recargar.
   const [, setTic] = useState(0);
   useEffect(() => { const t = setInterval(() => setTic((n) => n + 1), 30000); return () => clearInterval(t); }, []);
@@ -28,7 +28,7 @@ function Elegir({ alElegir }) {
     <p className="paso__ayuda">Elegí el informe que vas a armar. Cada uno tiene su vigencia y sus datos; el sistema te pide sólo lo que corresponde. Cada informe se habilita a su hora.</p>
     {grupos.map((g) => <section key={g} className="pron-elegir" aria-label={g}>
       <h3>{g}</h3>
-      {BOTONES.filter((x) => x.grupo === g).map((x) => { const d = disponibilidad(x.id); return <button key={x.id} type="button" className="pron-elegir__boton" disabled={!d.abierto} title={d.abierto ? undefined : d.texto} onClick={() => alElegir(x.id)}>
+      {BOTONES_ACTIVOS.filter((x) => x.grupo === g).map((x) => { const d = disponibilidad(x.id); return <button key={x.id} type="button" className="pron-elegir__boton" disabled={!d.abierto} title={d.abierto ? undefined : d.texto} onClick={() => alElegir(x.id)}>
         <strong>{x.nombre}{d.badge && <em className={`pron-badge${d.abierto ? " pron-badge--abierto" : ""}`}>{d.badge}</em>}</strong><span>{x.resumen}</span>
       </button>; })}
     </section>)}
@@ -36,11 +36,11 @@ function Elegir({ alElegir }) {
 }
 
 function PasoDatos({ b, set }) {
-  const x = botonDe(b.boton), dom = diaSemana(b.fecha) === 0, mal = x.domingo ? !dom : dom;
+  const x = botonDe(b.boton), dom = diaSemana(b.fecha) === 0, mal = x.domingo && !dom; // los informes diarios valen también el domingo; sólo los (desactivados) del domingo exigen ese día
   return <>
     <p className="paso__ayuda">Estás armando el <strong>{nombreDeBoton(b.boton)}</strong>. Los tres días se calculan solos a partir del día de trabajo; la vigencia la escribís vos.</p>
     <CampoFecha label="Día de trabajo" value={b.fecha} onChange={(v) => v && set("fecha", v)} />
-    {mal && <p className="paso-aviso" role="alert">{x.domingo ? `Este es un informe de domingo y el día elegido es ${nombreDia(b.fecha).toLowerCase()}.` : "Este es un informe de lunes a sábado y el día elegido es domingo."} Cambiá el día o elegí otro informe.</p>}
+    {mal && <p className="paso-aviso" role="alert">{`Este es un informe de domingo y el día elegido es ${nombreDia(b.fecha).toLowerCase()}.`} Cambiá el día o elegí otro informe.</p>}
     <Linea texto="Vigencia (sale en el encabezado como «VIGENCIA: …»)" valor={textoVigencia(b)} alCambiar={(v) => set("vigencia.texto", v)} placeholder="hasta las 12 horas del 20/12/2026" maxLength={200} />
     <p className="paso-nota">Viene sugerida según el informe; cambiala si corresponde. Lo que escribas es lo que sale en el PDF y en los Word.</p>
     <ul className="paso-lista">

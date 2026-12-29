@@ -144,4 +144,36 @@ async function borrar(id) {
   return true;
 }
 
-module.exports = { listar, obtener, crear, guardar, actualizarMeta, borrar };
+/**
+ * El historial de informes (módulo «Historial de informes»): TODOS los de un rango de fechas de trabajo, sin el tope de 45 días del cajón,
+ * en versión liviana (sin el borrador completo: se pide aparte con `obtener`). `desde` y `hasta`: "AAAA-MM-DD", inclusive.
+ */
+const aResumen = (r) => {
+  const meta = r.meta || {}, envios = Array.isArray(meta.envios) ? meta.envios : [];
+  return {
+    id: Number(r.id), fecha: String(r.fecha).slice(0, 10), version: r.version ? Number(r.version) : 1, boton: r.boton || null, emision: r.emision || null,
+    vigencia: r.vigencia_hasta ? { texto: r.vigencia_texto || undefined, hasta: r.vigencia_hasta, fecha: r.vigencia_fecha } : null,
+    creadoPor: r.creado_por || null, creadoEn: new Date(r.creado_en).toISOString(), actualizadoEn: new Date(r.actualizado_en).toISOString(),
+    publicadoEn: meta.publicadoEn || null, publicadoPor: meta.publicadoPor || null,
+    envios: envios.length, ultimoEnvio: envios.length ? envios[envios.length - 1].en || null : null,
+    placa: meta.placa?.generadoEn || null,
+  };
+};
+const MAX_HISTORIAL = 2000;
+async function historial({ desde, hasta }) {
+  await init();
+  const p = store.getPool();
+  if (p) {
+    const { rows } = await p.query(
+      `SELECT id, fecha::text AS fecha, borrador->>'version' AS version, borrador->>'boton' AS boton, borrador->>'emision' AS emision,
+              borrador->'vigencia'->>'texto' AS vigencia_texto, borrador->'vigencia'->>'hasta' AS vigencia_hasta, borrador->'vigencia'->>'fecha' AS vigencia_fecha,
+              meta, creado_por, creado_en, actualizado_en
+         FROM pronostico_informes WHERE fecha BETWEEN $1 AND $2 ORDER BY fecha DESC, id DESC LIMIT $3`, [desde, hasta, MAX_HISTORIAL]);
+    return rows.map(aResumen);
+  }
+  return leerArchivo().informes.filter((i) => String(i.fecha).slice(0, 10) >= desde && String(i.fecha).slice(0, 10) <= hasta)
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || b.id - a.id).slice(0, MAX_HISTORIAL)
+    .map((i) => aResumen({ ...i, version: i.borrador?.version, boton: i.borrador?.boton, emision: i.borrador?.emision, vigencia_texto: i.borrador?.vigencia?.texto, vigencia_hasta: i.borrador?.vigencia?.hasta, vigencia_fecha: i.borrador?.vigencia?.fecha }));
+}
+
+module.exports = { listar, historial, obtener, crear, guardar, actualizarMeta, borrar };

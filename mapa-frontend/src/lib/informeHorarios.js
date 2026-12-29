@@ -4,16 +4,16 @@
  * Argentina (no la de la computadora ni la del servidor).
  *
  * `dias`: los días de la semana (0 = domingo … 6 = sábado) en que EMPIEZA el horario. Si `hasta` es menor que `desde` el horario pasa
- * la medianoche y termina a esa hora del día siguiente (3° informe: de 21 h a 2 h; el que se abre un sábado dura hasta el domingo a las 2 h).
- * Los informes de domingo todavía no tienen horario: no figuran acá y quedan siempre habilitados.
+ * la medianoche y termina a esa hora del día siguiente (3° informe: de 21 h a 2 h; el que se abre un sábado dura hasta el domingo a las 2 h, y el del domingo hasta el lunes a las 2 h).
+ * Los 3 informes diarios corren todos los días, domingo incluido, con el mismo horario. Los del domingo (do1 y do2) están desactivados y no figuran acá.
  */
 const AR = "America/Argentina/Buenos_Aires";
 const SEMANA = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
 export const HORARIOS = {
-  ls1: { dias: [1, 2, 3, 4, 5, 6], desde: "08:00", hasta: "13:00", texto: "lunes a sábado, de 8:00 a 13:00" },
-  ls2: { dias: [1, 2, 3, 4, 5, 6], desde: "15:00", hasta: "20:00", texto: "lunes a sábado, de 15:00 a 20:00" },
-  ls3: { dias: [1, 2, 3, 4, 5, 6], desde: "21:00", hasta: "02:00", texto: "lunes a sábado desde las 21:00 hasta las 2:00 del día siguiente" },
+  ls1: { dias: [0, 1, 2, 3, 4, 5, 6], desde: "08:00", hasta: "13:00", texto: "todos los días, de 8:00 a 13:00" },
+  ls2: { dias: [0, 1, 2, 3, 4, 5, 6], desde: "15:00", hasta: "20:00", texto: "todos los días, de 15:00 a 20:00" },
+  ls3: { dias: [0, 1, 2, 3, 4, 5, 6], desde: "21:00", hasta: "02:00", texto: "todos los días desde las 21:00 hasta las 2:00 del día siguiente" },
 };
 
 const minutos = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };

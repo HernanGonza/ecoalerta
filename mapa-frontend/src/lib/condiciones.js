@@ -1,4 +1,4 @@
-import { normalize } from "./normalizeText";
+import { normalize } from "./normalizeText.js";
 
 /**
  * Catálogo de condiciones del tiempo (lista fija, la del cuadro de íconos del informe). Una localidad o un día puede
