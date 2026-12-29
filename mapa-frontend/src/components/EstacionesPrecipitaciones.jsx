@@ -1,5 +1,6 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import * as api from "../api";
+import { buscarEstacionesCatalogo, completarCoordenadasEstaciones } from "../apiCatalogoEstaciones";
 import { REDES, MESES, leerNumero } from "../lib/precipitacionesCalculo";
 
 /** Las estaciones de la planilla: nombre, red, ubicación (para el mapa), si están activas, el orden de las columnas y las 12 medias mensuales. */
@@ -26,7 +27,34 @@ function Medias({ est, todas, alGuardar, alError }) {
   </div>;
 }
 
+const coma = (n) => String(n).replace(".", ",");
+
+/** Buscador del catálogo oficial: al elegir una estación completa la fila «nueva» con su nombre, red y coordenadas. */
+function BuscadorCatalogo({ alElegir, alError }) {
+  const [q, setQ] = useState(""), [res, setRes] = useState(null), [buscando, setBuscando] = useState(false);
+  useEffect(() => {
+    if (q.trim().length < 2) { setRes(null); return undefined; }
+    let activo = true; setBuscando(true);
+    const t = setTimeout(() => buscarEstacionesCatalogo(q.trim()).then((r) => { if (activo) { setRes(r); alError(""); } }).catch((e) => { if (activo) alError(e.message); }).finally(() => { if (activo) setBuscando(false); }), 350);
+    return () => { activo = false; clearTimeout(t); };
+  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div className="prec-catalogo">
+    <label className="prec-campo">Buscar estación en el catálogo oficial (SMN, INTA, SiNaRaMe, SNIH)
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej.: Campo Grande" /></label>
+    {buscando && <small role="status">Buscando…</small>}
+    {res && !buscando && (res.length ? <ul className="prec-catalogo__lista">{res.map((r) => <li key={`${r.fuente}-${r.nombre}`}>
+      <button type="button" className="prec-btn" onClick={() => { alElegir(r); setQ(""); setRes(null); }}><strong>{r.nombre}</strong> · {r.fuente} · {coma(r.lat)}, {coma(r.lng)}</button></li>)}</ul>
+      : <small>No hay estaciones con ese nombre en el catálogo: cargala a mano.</small>)}
+  </div>;
+}
+
 export default function EstacionesPrecipitaciones({ estaciones, alCambiar, alError }) {
+  const [aviso, setAviso] = useState(null);
+  const sinCoordenadas = estaciones.filter((e) => e.lat == null || e.lng == null).length;
+  const completar = async () => {
+    setOcupado(true); alError(""); setAviso(null);
+    try { setAviso(await completarCoordenadasEstaciones()); await alCambiar(); } catch (e) { alError(e.message); } finally { setOcupado(false); }
+  };
   const [nueva, setNueva] = useState(vacia), [editando, setEditando] = useState({}), [abierta, setAbierta] = useState(null), [ocupado, setOcupado] = useState(false);
   const cuerpo = (f) => ({ nombre: f.nombre.trim(), red: Number(f.red), lat: leerNumero(f.lat), lng: leerNumero(f.lng) });
   const errorDe = (f) => { const b = cuerpo(f); return !b.nombre ? "Escribí el nombre." : (b.lat == null) !== (b.lng == null) ? "Cargá la latitud y la longitud juntas, o ninguna." : [b.lat, b.lng].some((x) => x != null && !Number.isFinite(x)) ? "La latitud o la longitud no es un número." : null; };
@@ -41,6 +69,15 @@ export default function EstacionesPrecipitaciones({ estaciones, alCambiar, alErr
 
   return <div className="prec-estaciones">
     <p className="prec-ayuda">Cada estación es una columna de la planilla. «Posadas» puede estar dos veces si es de dos redes distintas. La ubicación (latitud y longitud) hace que aparezca en el mapa. Las inactivas no se muestran en la planilla ni en la página, pero conservan sus datos.</p>
+    <BuscadorCatalogo alError={alError} alElegir={(r) => setNueva({ nombre: r.nombre, red: r.red, lat: aTexto(r.lat), lng: aTexto(r.lng) })} />
+    <div className="prec-completar">
+      <button type="button" className="prec-btn prec-btn--primario" disabled={ocupado || !sinCoordenadas} onClick={completar}>Completar las coordenadas que faltan{sinCoordenadas ? ` (${sinCoordenadas})` : ""}</button>
+      {!sinCoordenadas && <small>Todas las estaciones tienen su ubicación.</small>}
+    </div>
+    {aviso && <div className="risk-message" role="status">
+      {aviso.completadas.length ? `Se completaron ${aviso.completadas.length}: ${aviso.completadas.map((c) => `${c.nombre} (${c.fuente}${c.aproximada ? ", de otra red: revisala" : ""})`).join(", ")}.` : "No se completó ninguna."}
+      {aviso.sinCoincidencia.length > 0 && ` Sin coincidencia en el catálogo (cargalas a mano o buscalas arriba): ${aviso.sinCoincidencia.map((c) => c.nombre).join(", ")}.`}
+    </div>}
     <div className="prec-tabla-scroll"><table>
       <thead><tr><th>Orden</th><th>Estación</th><th>Red</th><th>Latitud</th><th>Longitud</th><th>Activa</th><th>Acciones</th></tr></thead>
       <tbody>

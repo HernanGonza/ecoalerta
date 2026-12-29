@@ -5,6 +5,7 @@ const { tiene } = require("../lib/modulos");
 const planilla = require("../lib/precipitacionesStore");
 const { leerExcel } = require("../lib/precipitacionesImportar");
 const { armarExcel } = require("../lib/precipitacionesExcel");
+const catalogoEstaciones = require("../lib/catalogoEstacionesPrecipitaciones");
 
 const router = express.Router();
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -83,10 +84,41 @@ function estacionDe(b, parcial = false) {
   if ("activa" in b) o.activa = !!b.activa;
   return { o };
 }
+/**
+ * Les pone latitud y longitud, del catálogo oficial, a las estaciones que no las tienen (sólo si el nombre coincide con claridad).
+ * `soloIds`: limitarse a esas. Devuelve { completadas: [{ nombre, red, lat, lng, fuente, aproximada }], sinCoincidencia: [{ nombre, red }] }.
+ */
+async function completarCoordenadas(soloIds = null) {
+  const { estaciones } = await planilla.datos({ borrador: true });
+  const faltan = estaciones.filter((e) => (e.lat == null || e.lng == null) && (!soloIds || soloIds.includes(e.id)));
+  const resumen = { completadas: [], sinCoincidencia: [] };
+  if (!faltan.length) return resumen;
+  const lista = await catalogoEstaciones.catalogo();
+  for (const e of faltan) {
+    const c = catalogoEstaciones.coincidencia(e.nombre, e.red, lista);
+    if (!c) { resumen.sinCoincidencia.push({ nombre: e.nombre, red: e.red }); continue; }
+    await planilla.actualizarEstacion(e.id, { lat: c.lat, lng: c.lng });
+    resumen.completadas.push({ nombre: e.nombre, red: e.red, lat: c.lat, lng: c.lng, fuente: c.fuente, aproximada: c.aproximada });
+  }
+  return resumen;
+}
+// Buscador del catálogo oficial: ?q=texto → [{ nombre, lat, lng, fuente, red }]
+router.get("/precipitaciones/catalogo", requireAuth, requireModulo, async (req, res) => {
+  try { res.json(catalogoEstaciones.buscar(await catalogoEstaciones.catalogo(), String(req.query.q || "")).map(({ nombre, lat, lng, fuente, red }) => ({ nombre, lat, lng, fuente, red }))); }
+  catch (err) { error(res, err, "No se pudo leer el catálogo de estaciones."); }
+});
+router.post("/precipitaciones/estaciones/completar-coordenadas", requireAuth, requireModulo, async (req, res) => {
+  try { res.json(await completarCoordenadas()); } catch (err) { error(res, err, "No se pudieron completar las coordenadas."); }
+});
 router.post("/precipitaciones/estaciones", requireAuth, requireModulo, express.json(), async (req, res) => {
   const { o, error: e } = estacionDe(req.body || {});
   if (e) return res.status(400).json({ error: e });
-  try { res.json(await planilla.crearEstacion(o)); } catch (err) { error(res, err, "No se pudo crear la estación."); }
+  try {
+    const creada = await planilla.crearEstacion(o);
+    // Sin coordenadas cargadas: se las busca en el catálogo (si no hay red o no coincide, queda como estaba).
+    if (creada.lat == null) await completarCoordenadas([creada.id]).then(() => planilla.datos({ borrador: true })).then((d) => { Object.assign(creada, d.estaciones.find((x) => x.id === creada.id) || {}); }).catch((err) => console.error("[precipitaciones] coordenadas:", err.message));
+    res.json(creada);
+  } catch (err) { error(res, err, "No se pudo crear la estación."); }
 });
 router.patch("/precipitaciones/estaciones/:id", requireAuth, requireModulo, express.json(), async (req, res) => {
   const id = idDe(req, res); if (id == null) return;
@@ -141,7 +173,11 @@ router.post("/precipitaciones/importar/aplicar", requireAuth, requireModulo, exp
     for (const [mes, m] of Object.entries(e.medias || {})) { const mm = num(m?.mm, 3000); if (!(Number(mes) >= 1 && Number(mes) <= 12) || mm === undefined) return res.status(400).json({ error: `Media inválida en «${nombre}».` }); medias[mes] = { mm, ref: texto(m?.ref, 80) }; }
     limpias.push({ nombre, red, dias, medias });
   }
-  try { res.json(await planilla.importar(limpias, req.usuario.usuarioId)); } catch (e) { error(res, e, "No se pudo importar."); }
+  try {
+    const r = await planilla.importar(limpias, req.usuario.usuarioId);
+    if (r.estacionesNuevas) r.coordenadas = await completarCoordenadas().catch((err) => { console.error("[precipitaciones] coordenadas:", err.message); return null; });
+    res.json(r);
+  } catch (e) { error(res, e, "No se pudo importar."); }
 });
 
 module.exports = router;

@@ -60,11 +60,14 @@ export function totalesDelMes(est, anio, mes, mapa, porId) {
  * El resumen de un período para el informe (hoja «informe» del Excel): por estación, lo acumulado entre desde y hasta,
  * el acumulado del mes de `hasta` (del 1.º a `hasta`), la media de ese mes y la anomalía (acumulado del mes − media).
  */
+/** Latitud o longitud para mostrar: 4 decimales y coma (—, si la estación no tiene ubicación). */
+export const coord = (v) => (v == null ? "—" : String(Math.round(Number(v) * 1e4) / 1e4).replace(".", ","));
+
 export function resumenPeriodo(estaciones, todas, mapa, desde, hasta) {
   const porId = new Map(todas.map((e) => [e.id, e])), { anio, mes } = mesDe(hasta);
   return estaciones.map((e) => {
     const p = sumar(mapa, e.id, desde, hasta), m = sumar(mapa, e.id, primerDia(anio, mes), hasta), { mediaMm, ref } = mediaDe(e, mes, porId);
-    return { id: e.id, nombre: e.nombre, red: e.red, periodo: p?.suma ?? null, diasConDato: p?.dias ?? 0, mes: m?.suma ?? null, media: mediaMm, ref, anomalia: m && mediaMm != null ? redondear(m.suma - mediaMm) : null };
+    return { id: e.id, nombre: e.nombre, red: e.red, lat: e.lat ?? null, lng: e.lng ?? null, periodo: p?.suma ?? null, diasConDato: p?.dias ?? 0, mes: m?.suma ?? null, media: mediaMm, ref, anomalia: m && mediaMm != null ? redondear(m.suma - mediaMm) : null };
   });
 }
 

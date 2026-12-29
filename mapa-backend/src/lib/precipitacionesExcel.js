@@ -96,11 +96,13 @@ async function armarExcel({ estaciones, todas, diarias, desde, hasta, informe = 
       ws.getCell(8, col).value = { formula: `'${ultimaHoja.ws.name}'!${L}${ultimaHoja.filaMedia}` };
       ws.getCell(9, col).value = { formula: `${ws.getColumn(col).letter}7-${ws.getColumn(col).letter}8` };
       for (let r = 6; r <= 9; r++) { const c = ws.getCell(r, col); c.border = BORDE; c.numFmt = "0.0"; }
+      // Ubicación de la estación (vacía si no la tiene cargada).
+      [[10, e.lat], [11, e.lng]].forEach(([r, v]) => { const c = ws.getCell(r, col); c.value = v == null ? null : Math.round(v * 1e4) / 1e4; c.border = BORDE; c.numFmt = "0.0000"; });
     });
-    ws.getCell("B6").value = desde === hasta ? dd(desde) : `${dd(desde)}-${dd(hasta)}`; ws.getCell("B7").value = "MES"; ws.getCell("B8").value = "MEDIA"; ws.getCell("B9").value = "ANOMALÍA";
+    ws.getCell("B6").value = desde === hasta ? dd(desde) : `${dd(desde)}-${dd(hasta)}`; ws.getCell("B7").value = "MES"; ws.getCell("B8").value = "MEDIA"; ws.getCell("B9").value = "ANOMALÍA"; ws.getCell("B10").value = "LATITUD"; ws.getCell("B11").value = "LONGITUD";
     ws.getColumn(2).width = 14;
-    for (let r = 6; r <= 9; r++) { ws.getCell(r, 2).font = { bold: true }; ws.getCell(r, 2).fill = GRIS; ws.getCell(r, 2).border = BORDE; }
-    let f = 11;
+    for (let r = 6; r <= 11; r++) { ws.getCell(r, 2).font = { bold: true }; ws.getCell(r, 2).fill = GRIS; ws.getCell(r, 2).border = BORDE; }
+    let f = 13;
     for (const r of [...new Set(estaciones.map((e) => e.red))].sort()) ws.getCell(f++, 2).value = `${r} ${REDES[r]}`;
     ws.getCell(f + 1, 2).value = "Las anomalías positivas indican que se superó la precipitación media mensual";
   }

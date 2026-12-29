@@ -5,7 +5,7 @@ import PublicarEnRedes from "./PublicarEnRedes";
 import * as api from "../api";
 import { exportarTablaPdf } from "../lib/exportarPdf";
 import { crearPlacaPrecipitacionesPorPasos } from "../lib/asistentePlacaPrecipitaciones";
-import { REDES_LARGO, SUPER, coma, ddmm, ddmmaaaa, fechasEntre, hoy, indexar, mesDe, normal, notasDeMedia, primerDia, resumenPeriodo } from "../lib/precipitacionesCalculo";
+import { REDES_LARGO, SUPER, coma, coord, ddmm, ddmmaaaa, fechasEntre, hoy, indexar, mesDe, normal, notasDeMedia, primerDia, resumenPeriodo } from "../lib/precipitacionesCalculo";
 
 /**
  * Informe de precipitaciones armado con lo cargado en la planilla: se elige el período y las estaciones y sale la tabla del informe
@@ -65,9 +65,9 @@ export default function InformePrecipitaciones({ abierto, alCerrar, alCambiarReg
   }
   const pdf = () => exportarTablaPdf({
     titulo: `${titulo} — Provincia de Misiones`, subtitulo: periodoConHoras, nombre: `informe-precipitaciones-${desde}-a-${hasta}`,
-    columnas: ["Estación", colPeriodo, "Mes (mm)", "Media (mm)", "Anomalía (mm)"],
-    filas: [...filas.map((f) => [`${f.nombre}${SUPER[f.red]}${marcaDe(f)}`, coma(f.periodo), coma(f.mes), coma(f.media), signo(f.anomalia)]),
-      ...[redes.map((r) => `${SUPER[r]} ${REDES_LARGO[r]}`).join("   ") + leyendas.map((l) => `   ${l.marca} se toma la media de ${l.nombre}`).join(""), nota].filter(Boolean).map((t) => [{ content: t, colSpan: 5, styles: { fontStyle: "italic", fillColor: [255, 255, 255] } }])],
+    columnas: ["Estación", "Latitud", "Longitud", colPeriodo, "Mes (mm)", "Media (mm)", "Anomalía (mm)"],
+    filas: [...filas.map((f) => [`${f.nombre}${SUPER[f.red]}${marcaDe(f)}`, coord(f.lat), coord(f.lng), coma(f.periodo), coma(f.mes), coma(f.media), signo(f.anomalia)]),
+      ...[redes.map((r) => `${SUPER[r]} ${REDES_LARGO[r]}`).join("   ") + leyendas.map((l) => `   ${l.marca} se toma la media de ${l.nombre}`).join(""), nota].filter(Boolean).map((t) => [{ content: t, colSpan: 7, styles: { fontStyle: "italic", fillColor: [255, 255, 255] } }])],
   }).catch((e) => setError(`No se pudo armar el PDF: ${e.message}`));
 
   return <aside id="prec-cajon-informe" className={`ens-cajon prec-cajon${abierto ? " ens-cajon--abierto" : ""}`} aria-label="Informe de precipitaciones" aria-hidden={!abierto}>
@@ -105,8 +105,8 @@ export default function InformePrecipitaciones({ abierto, alCerrar, alCambiarReg
         {periodoConHoras && <p className="prec-ayuda"><strong>{periodoConHoras}</strong></p>}
         {datos === null ? <p role="status">{error ? "" : "Cargando…"}</p> : !filas.length ? <div className="prec-vacio">Elegí al menos una estación.</div> : <>
           <div className="prec-tabla-scroll"><table>
-            <thead><tr><th>Estación</th><th>{colPeriodo}</th><th>Mes (mm)</th><th>Media (mm)</th><th>Anomalía (mm)</th></tr></thead>
-            <tbody>{filas.map((f) => <tr key={f.id}><td>{f.nombre}<sup>{f.red}</sup>{marcaDe(f)}</td>
+            <thead><tr><th>Estación</th><th>Latitud</th><th>Longitud</th><th>{colPeriodo}</th><th>Mes (mm)</th><th>Media (mm)</th><th>Anomalía (mm)</th></tr></thead>
+            <tbody>{filas.map((f) => <tr key={f.id}><td>{f.nombre}<sup>{f.red}</sup>{marcaDe(f)}</td><td>{coord(f.lat)}</td><td>{coord(f.lng)}</td>
               <td>{f.periodo == null ? <small>sin datos</small> : <strong>{coma(f.periodo)}</strong>}</td><td>{coma(f.mes)}</td><td>{coma(f.media)}</td>
               <td className={f.anomalia > 0 ? "pos" : f.anomalia < 0 ? "neg" : ""}>{signo(f.anomalia)}</td></tr>)}</tbody>
           </table></div>

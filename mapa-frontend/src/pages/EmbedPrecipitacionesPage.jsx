@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import PlanillaPrecipitaciones from "../components/PlanillaPrecipitaciones";
 import { getPrecipitaciones, descargarExcelPrecipitaciones } from "../api";
-import { MESES, REDES, coma, ddmmaaaa, fechasEntre, hoy, indexar, mesAnterior, mesDe, mesSiguiente, normal, notasDeMedia, primerDia, resumenPeriodo, ultimoDia } from "../lib/precipitacionesCalculo";
+import { MESES, REDES, coma, coord, ddmmaaaa, fechasEntre, hoy, indexar, mesAnterior, mesDe, mesSiguiente, normal, notasDeMedia, primerDia, resumenPeriodo, ultimoDia } from "../lib/precipitacionesCalculo";
 import "./precipitaciones.css";
 
 // Para el <iframe> del sitio del ministerio: la planilla de precipitaciones (por día, de un mes) y el resumen de un período, con búsqueda y filtros.
@@ -9,6 +9,8 @@ const sumarDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 864e5).t
 const COLUMNAS = [
   { id: "nombre", t: "Estación", v: (r) => r.nombre, texto: true },
   { id: "red", t: "Red", v: (r) => r.red },
+  { id: "lat", t: "Latitud", v: (r) => r.lat },
+  { id: "lng", t: "Longitud", v: (r) => r.lng },
   { id: "periodo", t: "Período (mm)", v: (r) => r.periodo },
   { id: "mes", t: "Mes (mm)", v: (r) => r.mes },
   { id: "media", t: "Media (mm)", v: (r) => r.media },
@@ -63,7 +65,7 @@ export default function EmbedPrecipitacionesPage() {
 
   const excel = () => descargarExcelPrecipitaciones(vista === "dia" ? { ...rango, estaciones: estaciones.map((e) => e.id) } : { desde, hasta, estaciones: estaciones.map((e) => e.id), informe: true }).catch((e) => setError(e.message));
   function csv() {
-    if (vista === "periodo") bajarCsv(["Estación", "Red", `Período ${desde} a ${hasta} (mm)`, "Mes (mm)", "Media (mm)", "Anomalía (mm)"], filas.map((r) => [r.nombre, REDES[r.red], r.periodo, r.mes, r.media, r.anomalia].map((v, i) => (i >= 2 && v != null ? String(v).replace(".", ",") : v))), `precipitaciones-${desde}-a-${hasta}.csv`);
+    if (vista === "periodo") bajarCsv(["Estación", "Red", "Latitud", "Longitud", `Período ${desde} a ${hasta} (mm)`, "Mes (mm)", "Media (mm)", "Anomalía (mm)"], filas.map((r) => [r.nombre, REDES[r.red], r.lat == null ? null : Math.round(r.lat * 1e4) / 1e4, r.lng == null ? null : Math.round(r.lng * 1e4) / 1e4, r.periodo, r.mes, r.media, r.anomalia].map((v, i) => (i >= 2 && v != null ? String(v).replace(".", ",") : v))), `precipitaciones-${desde}-a-${hasta}.csv`);
     else {
       const dias = fechasEntre(rango.desde, rango.hasta);
       bajarCsv(["Día", ...estaciones.map((e) => `${e.nombre} (${REDES[e.red]})`)], dias.map((f) => [ddmmaaaa(f), ...estaciones.map((e) => { const v = mapa.get(`${e.id}|${f}`); return v == null ? "" : String(v).replace(".", ","); })]), `precipitaciones-${periodo.anio}-${String(periodo.mes).padStart(2, "0")}.csv`);
@@ -101,7 +103,7 @@ export default function EmbedPrecipitacionesPage() {
             <thead><tr>{COLUMNAS.map((c) => <th key={c.id} className={c.texto ? "" : "num"} aria-sort={orden.id === c.id ? (orden.dir > 0 ? "ascending" : "descending") : "none"}>
               <button type="button" onClick={() => ordenarPor(c.id)}>{c.t}<i aria-hidden="true">{orden.id === c.id ? (orden.dir > 0 ? "▲" : "▼") : ""}</i></button></th>)}</tr></thead>
             <tbody>{filas.map((r) => <tr key={r.id}>
-              <td data-etiqueta="Estación">{r.nombre}{marcaDe(r)}</td><td className="num" data-etiqueta="Red">{REDES[r.red]}</td>
+              <td data-etiqueta="Estación">{r.nombre}{marcaDe(r)}</td><td className="num" data-etiqueta="Red">{REDES[r.red]}</td><td className="num" data-etiqueta="Latitud">{coord(r.lat)}</td><td className="num" data-etiqueta="Longitud">{coord(r.lng)}</td>
               <td className="num lluvia" data-etiqueta="Período (mm)">{coma(r.periodo)}</td><td className="num" data-etiqueta="Mes (mm)">{coma(r.mes)}</td><td className="num" data-etiqueta="Media (mm)">{coma(r.media)}</td>
               <td className={`num ${r.anomalia > 0 ? "pos" : r.anomalia < 0 ? "neg" : ""}`} data-etiqueta="Anomalía (mm)">{r.anomalia == null ? "—" : `${r.anomalia > 0 ? "+" : ""}${coma(r.anomalia)}`}</td></tr>)}</tbody>
           </table>
