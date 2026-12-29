@@ -23,7 +23,6 @@ const ZONAS_EXTENDIDO = ["Sur", "Centro", "Norte"];
 const PERIODO = { A: "TARDE-NOCHE", B: "NOCHE", C: "MADRUGADA-MAÑANA" }; // por plantilla del informe
 const ETIQUETA = { tmin: "MIN", tnoct: "NOCT", tmax: "MAX" };
 const ORDEN_TEMPS = ["tmin", "tnoct", "tmax"];
-const ABREVIADA = { "BERNARDO DE IRIGOYEN": "BDO. DE IRIGOYEN", "ARISTÓBULO DEL VALLE": "A. DEL VALLE", "LEANDRO ALEM": "L. N. ALEM" };
 const CORTA = { "BERNARDO DE IRIGOYEN": "Bdo de Irigoyen", "ARISTÓBULO DEL VALLE": "A. del Valle", "LEANDRO ALEM": "Alem", "PUERTO IGUAZÚ": "Iguazú" };
 const SIN_AVISOS = "SIN AVISOS ESPECIALES.";
 const FUENTE = "Dirección General de Alerta Temprana – Subsecretaría de Ordenamiento Territorial - Ministerio de Ecología y RNR de la Provincia de Misiones.";
@@ -134,7 +133,7 @@ async function bloques(b) {
     x.push({
       anchos, alto: 794, tabla: [
         [...["LOCALIDAD", ...temps.map((t) => ` ${ETIQUETA[t]}`), " CONDICIÓN ESPERADA"].map((t) => ({ t, b: true }))],
-        ...ciudadesDe(d1, z).map((c) => [{ t: ABREVIADA[String(c.ciudad).toUpperCase()] || String(c.ciudad).toUpperCase(), centro: true }, ...temps.map((t) => ({ t: gradosCortos(c[t]), centro: true })), { t: masGrave(c.condicion).toUpperCase(), centro: true }]),
+        ...ciudadesDe(d1, z).map((c) => [{ t: String(c.ciudad).toUpperCase(), centro: true }, ...temps.map((t) => ({ t: gradosCortos(c[t]), centro: true })), { t: masGrave(c.condicion).toUpperCase(), centro: true }]),
       ],
     });
     par(`AVISO DE ALERTA: ${avisoDeZona(d1, z)}`);

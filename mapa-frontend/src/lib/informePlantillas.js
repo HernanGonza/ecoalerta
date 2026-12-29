@@ -188,7 +188,6 @@ export function problemasV2(b) {
  * principal es el primero que trae mínima y máxima: el día 1 del 3° informe (y del 2° del domingo); en el 1° y 2° informe el día 1
  * trae sólo máximas/nocturnas, así que el mapa arranca en el día 2 y nunca se publica un valor que no está en el informe.
  */
-const LOCALIDAD_MAPA = { "LEANDRO ALEM": "L. N. ALEM", "ARISTÓBULO DEL VALLE": "A. DEL VALLE", "BERNARDO DE IRIGOYEN": "BDO. DE IRIGOYEN" };
 const ZONA_DE = {
   Norte: ["MONTECARLO", "ELDORADO", "SAN PEDRO", "BERNARDO DE IRIGOYEN", "PUERTO IGUAZÚ"],
   Centro: ["OBERÁ", "JARDÍN AMÉRICA", "ARISTÓBULO DEL VALLE", "SAN VICENTE"],
@@ -205,7 +204,7 @@ const fechaLargaMapa = (f) => { const d = new Date(`${f}T12:00:00Z`); return `${
 
 export function aMapaV2(b) {
   const i0 = diaPrincipal(b), principal = b.dias[i0];
-  const filas = principal.ciudades.map((c) => ({ LOCALIDAD: LOCALIDAD_MAPA[c.ciudad] || c.ciudad, TMIN: c.tmin, TMAX: c.tmax, CONDICION: c.condicion, ZONA: zonaDe(c.ciudad) }));
+  const filas = principal.ciudades.map((c) => ({ LOCALIDAD: c.ciudad, TMIN: c.tmin, TMAX: c.tmax, CONDICION: c.condicion, ZONA: zonaDe(c.ciudad) }));
   // Los días anteriores al principal (el "Hoy" de las emisiones de tarde/noche, que sólo traen máxima y nocturna) también van al extendido:
   // la mínima es la temperatura nocturna.
   const tmaxDe = (z) => z.tmax?.hasta || z.tmax?.desde, tminDe = (z) => (z.tmin || z.tnoct)?.desde;
@@ -223,7 +222,7 @@ export function aMapaV2(b) {
   // Cada localidad con SUS días (sus propias temperaturas y su propio estado del tiempo, no los de la zona): la tarjeta del municipio y
   // su lista de próximos días salen de acá, así dicen siempre lo mismo. La mínima de un día sin mínima es la nocturna.
   const vacio = (v) => (v === "" || v == null ? undefined : String(v));
-  const ciudades = Object.fromEntries(principal.ciudades.map((pc) => [LOCALIDAD_MAPA[pc.ciudad] || pc.ciudad, dias.map((d) => {
+  const ciudades = Object.fromEntries(principal.ciudades.map((pc) => [pc.ciudad, dias.map((d) => {
     const c = d.ciudades.find((x) => x.ciudad === pc.ciudad), k = b.dias.indexOf(d);
     return { etiqueta: etiquetaDia(d.fecha), iso: d.fecha, fecha: fechaLargaMapa(d.fecha), ...(k === i0 ? { principal: true } : {}),
       tmin: vacio(c?.tmin ?? c?.tnoct), tmax: vacio(c?.tmax), condicion: c?.condicion || "" };

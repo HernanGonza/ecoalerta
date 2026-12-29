@@ -3,6 +3,7 @@ const fs = require("fs");
 const { createCanvas, loadImage, registerFont } = require("canvas");
 
 const coordinates = require("../config/coordinates");
+const { nombreCompleto } = require("../config/estacionAliases");
 const { proyectar } = require("../config/projection");
 const { formatoFecha } = require("./dateUtils");
 const { resolveIconPath, cargarIcono } = require("./iconResolver");
@@ -251,13 +252,13 @@ async function renderForecastCanvas({ forecastRows, date = new Date() }) {
   ctx.fillText(formatoFecha(date), 125 * scale, 290 * scale);
 
   const byLocalidad = new Map(
-    forecastRows.map((r) => [r.LOCALIDAD.trim().toUpperCase(), r])
+    forecastRows.map((r) => [nombreCompleto(r.LOCALIDAD), r])
   );
 
   const imgsDir = path.join(MATERIALES_DIR, "imgs");
 
   const elementos = await Promise.all(coordinates.map(async (coord) => {
-    const row = byLocalidad.get(coord.LOCALIDAD.trim().toUpperCase());
+    const row = byLocalidad.get(nombreCompleto(coord.LOCALIDAD));
     if (!row) {
       console.warn(`[generateMap] Sin datos de pronóstico para "${coord.LOCALIDAD}"`);
       return null;
@@ -337,11 +338,11 @@ async function renderForecastCanvas({ forecastRows, date = new Date() }) {
     let nombreSize = 17 * scale;
     do {
       ctx.font = fontStack("FiraSans-SemiBold", nombreSize);
-      if (ctx.measureText(row.LOCALIDAD).width <= 146 * scale || nombreSize <= 13 * scale) break;
+      if (ctx.measureText(nombreCompleto(row.LOCALIDAD)).width <= 146 * scale || nombreSize <= 13 * scale) break;
       nombreSize -= scale;
     } while (nombreSize > 12 * scale);
     ctx.fillStyle = COLOR_TEXT;
-    ctx.fillText(row.LOCALIDAD, tx, box.y + 10 * scale);
+    ctx.fillText(nombreCompleto(row.LOCALIDAD), tx, box.y + 10 * scale);
 
     ctx.font = fontStack("FiraSans-Bold", 25 * scale);
     ctx.fillStyle = COLOR_TMIN;

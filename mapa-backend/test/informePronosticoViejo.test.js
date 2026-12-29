@@ -32,8 +32,10 @@ test("sale como .docx válido y como .rtf, con las tablas de localidades de cada
   const zip = await JSZip.loadAsync(await generarInformeViejoDocx(informe()));
   const xml = await zip.file("word/document.xml").async("string");
   assert.equal((xml.match(/<w:tbl>/g) || []).length, 3);
-  assert.match(xml, /BDO\. DE IRIGOYEN/);
-  assert.match(xml, /L\. N\. ALEM/);
+  assert.match(xml, /BERNARDO DE IRIGOYEN/);
+  assert.match(xml, /LEANDRO ALEM/);
+  assert.match(xml, /ARISTÓBULO DEL VALLE/);
+  assert.doesNotMatch(xml, /BDO\.|L\. N\. ALEM|A\. DEL VALLE/, "ninguna localidad abreviada");
   const rtf = (await generarInformeViejoRtf(informe())).toString("ascii");
   assert.equal((rtf.match(/\\trowd/g) || []).length, 5 + 6 + 5, "cabecera + localidades de cada zona");
   assert.equal(rtf.split("{").length, rtf.split("}").length);

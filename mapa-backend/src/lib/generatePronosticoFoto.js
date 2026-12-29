@@ -2,6 +2,7 @@ const path = require("path");
 const fs = require("fs");
 const { createCanvas, loadImage } = require("canvas");
 const coordinates = require("../config/coordinates");
+const { nombreCompleto } = require("../config/estacionAliases");
 const { formatoFecha } = require("./dateUtils");
 const { resolveIconPath, cargarIcono } = require("./iconResolver");
 const { armarMunicipiosConPronostico } = require("./municipios");
@@ -129,10 +130,10 @@ async function dibujarCapaMapa(forecastRows, estilo = "oscura") {
   ctx.putImageData(datos, 0, 0);
 
   // Tarjetas de cada localidad (las mismas que la placa de siempre, en Oak Sans).
-  const byLocalidad = new Map(forecastRows.map((r) => [r.LOCALIDAD.trim().toUpperCase(), r]));
+  const byLocalidad = new Map(forecastRows.map((r) => [nombreCompleto(r.LOCALIDAD), r]));
   const imgsDir = path.join(MATERIALES_DIR, "imgs");
   const elementos = (await Promise.all(coordinates.map(async (coord) => {
-    const row = byLocalidad.get(coord.LOCALIDAD.trim().toUpperCase());
+    const row = byLocalidad.get(nombreCompleto(coord.LOCALIDAD));
     if (!row) return null;
     const iconPath = resolveIconPath(imgsDir, row.CONDICION);
     return { coord, row, icon: iconPath ? await cargarIcono(iconPath) : null };
@@ -165,9 +166,9 @@ async function dibujarCapaMapa(forecastRows, estilo = "oscura") {
     ctx.textBaseline = "top";
     const tx = box.x + 70 * scale;
     let nombreSize = 17 * scale;
-    for (;;) { ctx.font = `bold ${nombreSize}px ${OAK_SANS}`; if (ctx.measureText(row.LOCALIDAD).width <= 146 * scale || nombreSize <= 12 * scale) break; nombreSize -= scale; }
+    for (;;) { ctx.font = `bold ${nombreSize}px ${OAK_SANS}`; if (ctx.measureText(nombreCompleto(row.LOCALIDAD)).width <= 146 * scale || nombreSize <= 12 * scale) break; nombreSize -= scale; }
     ctx.save(); sombraTexto();
-    ctx.fillStyle = E.nombre; ctx.fillText(row.LOCALIDAD, tx, box.y + 10 * scale);
+    ctx.fillStyle = E.nombre; ctx.fillText(nombreCompleto(row.LOCALIDAD), tx, box.y + 10 * scale);
     ctx.font = `bold ${25 * scale}px ${OAK_SANS}`;
     ctx.fillStyle = E.min; ctx.fillText(`${row.TMIN}°`, tx, box.y + 37 * scale);
     ctx.fillStyle = E.separador; ctx.fillRect(tx + 54 * scale, box.y + 40 * scale, 1.5 * scale, 23 * scale);

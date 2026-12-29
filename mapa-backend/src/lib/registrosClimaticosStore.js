@@ -1,4 +1,5 @@
 const store = require("./store");
+const { estacionDeRegistro } = require("../config/estacionAliases");
 const { nowInArgentina } = require("./dateUtils");
 
 /**
@@ -69,7 +70,7 @@ async function upsertMuchos(filas, fecha, fuente = "docx_diario") {
   const fechaFinal = fecha || fechaHoyArgentina();
   for (const f of filas) {
     if (!f?.LOCALIDAD) continue;
-    await upsertUno({ estacion: f.LOCALIDAD, fecha: fechaFinal, tmin: f.TMIN ?? null, tmax: f.TMAX ?? null, condicion: f.CONDICION ?? null, fuente });
+    await upsertUno({ estacion: estacionDeRegistro(f.LOCALIDAD), fecha: fechaFinal, tmin: f.TMIN ?? null, tmax: f.TMAX ?? null, condicion: f.CONDICION ?? null, fuente });
   }
 }
 

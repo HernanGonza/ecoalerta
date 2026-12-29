@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { normalize } = require("./normalizeText");
-const { ALIAS_ESTACION_A_MUNICIPIO } = require("../config/estacionAliases");
+const { ALIAS_ESTACION_A_MUNICIPIO, nombreCompleto } = require("../config/estacionAliases");
 
 const MUNICIPIOS_PATH = path.join(__dirname, "..", "..", "data", "municipios.json");
 
@@ -113,7 +113,7 @@ function armarMunicipiosConPronostico(filasPronostico, extendido = null) {
     return {
       ...m,
       esOficial,
-      estacionReferencia: mejor.LOCALIDAD,
+      estacionReferencia: nombreCompleto(mejor.LOCALIDAD), // sin abreviar, aunque el pronóstico guardado sea de cuando se abreviaba
       distanciaKm: Math.round(mejorDist * 10) / 10,
       pronostico: {
         TMIN: mejor.TMIN,
