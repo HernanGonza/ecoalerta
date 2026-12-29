@@ -288,3 +288,5 @@
 .pron-elegir__boton:disabled:hover { border-color: var(--border); }
 .pron-badge { margin-left: 10px; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-style: normal; font-weight: 700; vertical-align: middle; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-muted); }
 .pron-badge--abierto { background: var(--verde-600); border-color: var(--verde-600); color: #fff; }
+
+.ens-munis { font-weight: 400; font-size: 0.82em; color: var(--text-muted); }

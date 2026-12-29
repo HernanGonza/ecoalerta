@@ -6,6 +6,7 @@ import CampoHora from "../components/CampoHora";
 import * as api from "../api";
 import { agruparPorZona } from "../lib/zonasSmn";
 import "./ensamble.css";
+import { municipiosDelDepartamento, nombreConMunicipios } from "../lib/municipiosDelInforme";
 
 /**
  * Ensamble multimodelo (desde Configuración): lo que dice cada modelo numérico para el
@@ -283,7 +284,7 @@ function Grafico({ depto, variable, modelos, visibles, dia, onDia, intervalo = "
         <button type="button" onClick={() => zoomEn(1.6)} disabled={!vista} aria-label="Alejar" title="Alejar (rueda del mouse o -)">－</button>
         <button type="button" onClick={() => setVista(null)} disabled={!vista} title="Volver a ver todo el rango (doble clic o 0)">Ver todo</button>
       </div>}
-      <svg ref={svgRef} className={`ens-grafico${vista ? " ens-grafico--zoom" : ""}`} viewBox={`0 0 ${W} ${H}`} role="img" tabIndex={0} aria-label={`${variable.nombre} por modelo, ${depto.nombre}. Usá las flechas para recorrer los períodos y + o - para el zoom.`}
+      <svg ref={svgRef} className={`ens-grafico${vista ? " ens-grafico--zoom" : ""}`} viewBox={`0 0 ${W} ${H}`} role="img" tabIndex={0} aria-label={`${variable.nombre} por modelo, ${nombreConMunicipios(depto)}. Usá las flechas para recorrer los períodos y + o - para el zoom.`}
         onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar} onPointerLeave={() => setHover(null)}
         onDoubleClick={() => setVista(null)}
         onClick={(e) => { if (arrastre.current?.suprimirClic) return; const { i } = cercano(e); onDia(dia === i ? null : i); }} onKeyDown={tecla}>
@@ -329,7 +330,7 @@ function Desglose({ estado, depto, variable, visibles, periodo, intervalo }) {
   const paso = dh?.intervalo === "hora" ? "hora por hora" : "cada 6 horas";
   const nModelos = [...visibles].filter((id) => !REFERENCIAS.has(id)).length;
   return <div className="ens-desglose">
-    <h2 className="ens-titulo">{paso[0].toUpperCase() + paso.slice(1)} · {depto.nombre} · {variable.nombre.toLowerCase()} <small>({etiquetaLarga(periodo, intervalo)})</small></h2>
+    <h2 className="ens-titulo">{paso[0].toUpperCase() + paso.slice(1)} · {nombreConMunicipios(depto)} · {variable.nombre.toLowerCase()} <small>({etiquetaLarga(periodo, intervalo)})</small></h2>
     {estado.cargando && <p className="ens-vacio" role="status">Consultando {paso}…</p>}
     {estado.error && <div className="risk-message risk-message--error" role="alert">{estado.error}</div>}
     {dd && <>
@@ -609,7 +610,7 @@ export default function EnsamblePage() {
             <tbody>{grupos.map((z) => <Fragment key={z.nombre}>
               <tr className="ens-zona"><th scope="rowgroup" colSpan={datos.dias.length + 1}>{z.nombre === "Otros" ? "Otros" : `Zona ${z.nombre.toLowerCase()}`}</th></tr>
               {z.filas.map(({ d, celdas }) => <tr key={d.id} className={d.id === deptoId ? "ens-fila--on" : ""}>
-                <th scope="row"><button className="btn-link" onClick={() => { setDeptoId(d.id); setDia(null); }}>{d.nombre}</button></th>
+                <th scope="row"><button className="btn-link" onClick={() => { setDeptoId(d.id); setDia(null); }}>{d.nombre}{municipiosDelDepartamento(d).length > 0 && <small className="ens-munis"> ({municipiosDelDepartamento(d).join(", ")})</small>}</button></th>
                 {celdas.map((c, i) => <td key={i} className={`${c.discrepan ? "ens-celda--disc" : ""}${d.id === deptoId && dia === i ? " ens-celda--sel" : ""}`} title={c.n ? `${c.n} modelo${c.n > 1 ? "s" : ""}: ${fmtIntervaloLargo(c, variable)}` : ""}>
                   <button type="button" onClick={() => { setDeptoId(d.id); setDia(i); }}>{fmtIntervalo(c, variable)}{c.refs.map((r) => <small key={r.id} className="ens-obs" style={{ "--c": ESTILO[r.id].color }}>{ETIQUETA_REF[r.id]} {fmtCelda(r.v, variable)}</small>)}</button></td>)}
               </tr>)}
@@ -620,7 +621,7 @@ export default function EnsamblePage() {
         <Cercania datos={datos} variable={variable} visibles={visibles} />
 
         {depto && <>
-          <h2 className="ens-titulo">{depto.nombre} · {variable.nombre.toLowerCase()} <small>(centroide {num(depto.lat, 2)}, {num(depto.lng, 2)})</small></h2>
+          <h2 className="ens-titulo">{nombreConMunicipios(depto)} · {variable.nombre.toLowerCase()} <small>(centroide {num(depto.lat, 2)}, {num(depto.lng, 2)})</small></h2>
           <Grafico depto={depto} variable={variable} modelos={datos.modelos} visibles={visibles} dia={dia} onDia={setDia} intervalo={intDatos} />
           <div className="ens-detalle-caja">
             <table className="ens-detalle">
