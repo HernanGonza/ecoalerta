@@ -125,8 +125,15 @@ async function graph(metodo, ruta, cuerpo) {
   });
   if (res.status === 202 || res.status === 204) return {};
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw error(502, mensajeDeMicrosoft(res.status, json));
+  if (!res.ok) throw Object.assign(error(502, mensajeDeMicrosoft(res.status, json)), { graphStatus: res.status, graphCode: json?.error?.code || "" });
   return json;
+}
+
+/** Igual que `graph` pero devuelve la respuesta cruda (para bajar el contenido de un adjunto). */
+async function graphBinario(ruta) {
+  const res = await pedir(`${GRAPH}${ruta}`, { headers: { Authorization: `Bearer ${await token()}` } });
+  if (!res.ok) throw Object.assign(error(502, mensajeDeMicrosoft(res.status, await res.json().catch(() => ({})))), { graphStatus: res.status });
+  return res;
 }
 
 async function adjuntar(buzon, idMensaje, { nombre, tipo, buffer }) {
@@ -185,4 +192,4 @@ async function enviar({ asunto, cuerpo, destinatarios, adjuntos = [] }) {
   }
 }
 
-module.exports = { estado, enviar, mensajeDeMicrosoft, _reiniciarToken: () => { tokenCache = null; }, _usarTransporte: (t) => { transporteGmail = t; } };
+module.exports = { estado, enviar, mensajeDeMicrosoft, graph, graphBinario, adjuntar, microsoftConfigurado, LIMITE_ENVIO_DIRECTO, _reiniciarToken: () => { tokenCache = null; }, _usarTransporte: (t) => { transporteGmail = t; } };

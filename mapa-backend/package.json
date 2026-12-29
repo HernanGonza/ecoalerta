@@ -10,7 +10,7 @@
     "prestart": "node scripts/asegurar-postgres.js",
     "start": "node src/server.js",
     "predev": "node scripts/asegurar-postgres.js",
-    "dev": "INFORME_MUESTRA=1 node --watch src/server.js",
+    "dev": "INFORME_MUESTRA=1 BANDEJA_SIMULADA=1 node --watch src/server.js",
     "test": "node --test"
   },
   "dependencies": {

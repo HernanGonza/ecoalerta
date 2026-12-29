@@ -14,6 +14,7 @@ const MODULOS = [
   "ensamble",
   "informe-mensual",
   "historial-informes",
+  "bandeja-correo",
 ];
 
 /** Módulos que ya no existen: si un usuario todavía los tiene asignados se ignoran en vez de dar error. */
